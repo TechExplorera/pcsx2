@@ -107,3 +107,20 @@ Versiones fijadas (`retro/build-retro.sh`):
 | Maven Central respondió 429 al resolver `kotlin-build-tools-impl` | Reintentar; `build.sh` reintenta 3 veces |
 | shaderc necesita SPIRV-Tools y glslang, que no son submódulos | `shaderc/utils/git-sync-deps` antes de compilar |
 | librashader se compila con cargo | `rustup target add aarch64-linux-android` |
+
+## Cómo retomar (punto de guardado, 12-dic-2026)
+
+- Repositorio `TechExplorera/pcsx2`. Rama de PS2 (solo ARMSX2): `claude/friendly-dirac-pjntk6`;
+  rama de SNES/N64: **`claude/armsx2-retroarch-snes-n64`** (último trabajo: tema ARMSX2 del menú de RetroArch, APK v4).
+- Compilar: `cd android-armsx2 && ./build.sh` (descarga ARMSX2, RetroArch, núcleos y assets en los
+  commits fijados, aplica los parches y genera el APK en `releases/`). `RETRO=0` lo omite.
+- Dónde está cada cosa en `android-armsx2/retro/`:
+  - `build-retro.sh`: descargas, núcleos, assets y parches;
+  - `retroarch-armsx2-theme.patch`: tema de color "ARMSX2" del menú MaterialUI (índice 25);
+  - `armsx2-retro.patch`: integración en ARMSX2 (Gradle, navegación, textos);
+  - `app/.../retro/`: lanzador, ajustes, portadas; `app/.../ui/retro/`: pantalla Compose;
+  - `overlays/make_overlays.py`: genera los mandos táctiles (`overlays/armsx2`).
+- Siguiente paso: que el usuario pruebe la v4 (menú, mandos, biblioteca, portadas) y un juego de
+  N64, y ajustar según sus capturas (posibles: letra/tamaño de filas del menú, rendimiento N64).
+- Reglas: el AGENTS.md de PCSX2 prohíbe PRs, issues y comentarios automáticos en GitHub para este
+  fork; solo se suben ramas. No subir BIOS, ROMs ni claves.
