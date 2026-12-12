@@ -69,9 +69,11 @@ Versiones fijadas (`retro/build-retro.sh`):
   aplicado como `consumerProguardFiles`; el `mapping.txt` confirma que las clases conservan su nombre.
   También: si el sistema no tiene selector de carpetas (`OPEN_DOCUMENT_TREE`), se muestra un aviso
   en vez de cerrarse.
-- **Versión 2 sin probar en dispositivo todavía.** Falta comprobar en el móvil que
-  RetroArch abre, que carga un juego de SNES y uno de N64 y el rendimiento de Mupen64Plus-Next
-  (GLES3) en el Mali-G68.
+- **Versión 2 verificada en dispositivo (captura del usuario, 12-dic-2026, Galaxy A25 / Android 15,
+  Mali-G68):** SNES funciona. **Chrono Trigger** corre en Snes9x dentro de ARMSX2 (proceso
+  `com.armsx2:retroarch`) con el overlay táctil de SNES; "Abrir RetroArch" y ActRaiser 2 también
+  arrancan sin errores en el log.
+- **Pendiente:** probar un juego de **N64** (Mupen64Plus-Next GLES3) y medir su rendimiento.
 - Conocido: el menú y el juego de RetroArch van en otra tarea (taskAffinity propia); para volver a
   ARMSX2, sal de RetroArch desde su menú (Salir) o con Recientes.
 
