@@ -1,8 +1,9 @@
 # PCSX2 para Android (ARMSX2): estado
 
 **Versión:** ARMSX2 2.6.1 (versionCode 1088), commit `3587306` de ARMSX2/ARMSX2 (master, 12-dic-2026)
-**APK:** `releases/ARMSX2-github-release-3587306-arm64.apk`, 61 MB
-SHA-256 `4e5fc92df01a0567b27d24154de48feae9a9ff78ea1de01e26c34d70b63d552d`
+**APK:** `releases/ARMSX2-github-release-3587306-arm64.apk`, 63,5 MB, compilado en GitHub Actions
+(workflow del fork TechExplorera/pcsx2, commit `964404d`), **con FFmpeg** (`libps2media.so`)
+SHA-256 `98facb471a4b72a20aa360311fa19dd1882bfa7f7bc8d6a25e903cb6b62c97a6`
 **Dispositivo de pruebas del usuario:** Samsung con Exynos 1280 (Mali-G68), Android 15
 
 ## Hecho y verificado
@@ -28,11 +29,8 @@ SHA-256 `4e5fc92df01a0567b27d24154de48feae9a9ff78ea1de01e26c34d70b63d552d`
 ## Pendiente
 
 - Medir FPS y estabilidad en partida (Vulkan frente a OpenGL) en el Mali-G68.
-- **FFmpeg desactivado en este APK local:** el proxy de este entorno devolvió 403 al descargar
-  `github.com/ffmpeg/ffmpeg/archive/n8.1.1.tar.gz`. Solo afecta a los formatos multimedia extra
-  del "PS2 Mode" (vídeo y música del menú tipo BIOS); la emulación no se ve afectada. Con el
-  workflow de GitHub Actions sí se descarga.
-- Ejecutar el workflow `android_build_armsx2.yml` en GitHub para tener un APK con FFmpeg.
+- Ya resuelto: el APK local no tenía FFmpeg (el proxy del entorno devolvía 403 al
+  descargarlo). Se sustituyó por el APK de GitHub Actions, que sí lo incluye.
 
 ## Problemas encontrados y soluciones
 
