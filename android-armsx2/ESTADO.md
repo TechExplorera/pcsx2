@@ -34,8 +34,8 @@ SHA-256 `98facb471a4b72a20aa360311fa19dd1882bfa7f7bc8d6a25e903cb6b62c97a6`
 
 ## Rama `claude/armsx2-retroarch-snes-n64`: SNES y N64 con RetroArch
 
-**APK:** `releases/ARMSX2-github-release-3587306-retro-arm64.apk`, 78,9 MB, compilado aquí,
-SHA-256 `93b8a1f9b92754a517f3d2e0f57d07c736481eeb25bea44902e259763342a265` (versión 3: mandos y biblioteca nuevos).
+**APK:** `releases/ARMSX2-github-release-3587306-retro-arm64.apk`, 79,2 MB, compilado aquí,
+SHA-256 `8fa87ba2a024324153562e54c31368d10acf927332b379c688eab0d507a0944c` (versión 4: menú de RetroArch con el tema ARMSX2).
 **Sin FFmpeg** (`libps2media.so`), igual que el primer APK local: el proxy de este entorno da 403
 al descargarlo. El APK de GitHub Actions de esta rama sí lo traerá.
 
@@ -87,7 +87,15 @@ Versiones fijadas (`retro/build-retro.sh`):
     ocultar con mando físico, relación de aspecto, escalado entero, filtro bilineal, FPS,
     guardar estado al salir, continuar al abrir, rebobinar y acceso al menú de RetroArch.
     Se escriben en `retroarch.cfg` y en la configuración de cada núcleo.
-- **Pendiente:** probar la versión 3 en el móvil y un juego de **N64** (Mupen64Plus-Next GLES3) y medir su rendimiento.
+- **Versión 4 (compilada, sin probar en dispositivo):** el menú del juego de RetroArch (MaterialUI)
+  usa el tema de color nuevo **ARMSX2** (fondo `#0A1C36`, barras `#0F2342`, selección azul,
+  interruptores e iconos activos cian, textos `#F2F6FF`/`#9BAAC0`), añadido a RetroArch con
+  `retro/retroarch-armsx2-theme.patch` (`MATERIALUI_THEME_ARMSX2`, índice 25 de
+  `materialui_menu_color_theme`). ARMSX2 lo pone por defecto y, una vez, en configuraciones que ya
+  existían; después se respeta el tema que elija el usuario. Compilado (`BUILD SUCCESSFUL in 5m 23s`);
+  comprobado en el APK: la tabla de colores y la etiqueta "ARMSX2" están en `libretroarch-activity.so`,
+  la migración en el dex, `zipalign -P 16` y firma OK.
+- **Pendiente:** probar las versiones 3 y 4 en el móvil y un juego de **N64** (Mupen64Plus-Next GLES3) y medir su rendimiento.
 - Conocido: el menú y el juego de RetroArch van en otra tarea (taskAffinity propia); para volver a
   ARMSX2, sal de RetroArch desde su menú (Salir) o con Recientes.
 

@@ -52,7 +52,8 @@ mano (*Run workflow*), elige commit y variante si quieres, y descarga el APK des
 ## SNES y Nintendo 64 (RetroArch)
 
 En esta rama el APK trae además una pantalla **SNES y N64** (menú lateral, 🕹️) que usa el
-frontend Android de [RetroArch](https://github.com/libretro/RetroArch) sin modificar:
+frontend Android de [RetroArch](https://github.com/libretro/RetroArch); a su código solo se le
+añade un tema de color para el menú:
 
 - `retro/build-retro.sh` descarga RetroArch, los núcleos **Snes9x** y **Mupen64Plus-Next (GLES3)**
   y los assets (menú glui, overlays SNES/N64, autoconfig de mandos, `.info` de los núcleos) en
@@ -71,6 +72,9 @@ frontend Android de [RetroArch](https://github.com/libretro/RetroArch) sin modif
 - La pantalla funciona como la biblioteca de PS2: búsqueda, filtro por sistema, cuadrícula o lista,
   orden, portadas (libretro-thumbnails) y ajustes (⚙) de mando táctil, vídeo y partidas.
 - Mandos táctiles propios de ARMSX2 para SNES y N64 (`retro/overlays/make_overlays.py`).
+- Menú del juego (MaterialUI de RetroArch) con el tema de color **ARMSX2**: fondo azul noche,
+  selección azul y acentos cian como la app (`retro/retroarch-armsx2-theme.patch`). Se puede
+  cambiar en RetroArch: Ajustes → Interfaz de usuario → Apariencia → Tema de color.
 - `RETRO=0 ./build.sh` compila el APK sin esta parte.
 - No se incluyen ROMs: usa copias de tus propios cartuchos.
 

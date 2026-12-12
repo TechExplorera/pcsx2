@@ -1,0 +1,123 @@
+diff --git a/intl/msg_hash_us.h b/intl/msg_hash_us.h
+index ee04a3c..c0a8752 100644
+--- a/intl/msg_hash_us.h
++++ b/intl/msg_hash_us.h
+@@ -31652,6 +31652,10 @@ MSG_HASH(
+    MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_COLOR_THEME_DRACULA,
+    "Dracula"
+    )
++MSG_HASH(
++   MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_COLOR_THEME_ARMSX2,
++   "ARMSX2"
++   )
+ MSG_HASH(
+    MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_TRANSITION_ANIM_AUTO,
+    "Auto"
+diff --git a/menu/drivers/materialui.c b/menu/drivers/materialui.c
+index 2da08da..5b575f9 100644
+--- a/menu/drivers/materialui.c
++++ b/menu/drivers/materialui.c
+@@ -1989,6 +1989,55 @@ static const materialui_theme_t *materialui_get_theme(enum materialui_color_them
+       0.95f     /* screen_fade_opacity */
+    };
+ 
++   /* ARMSX2: the night palette of the ARMSX2 app (navy surfaces,
++    * blue selection, cyan accents), so the in-game menu matches it. */
++   static const materialui_theme_t materialui_theme_armsx2 = {
++      /* Text (& small inline icon) colours */
++      0x9BAAC0, /* on_sys_bar */
++      0xF2F6FF, /* on_header */
++      0xF2F6FF, /* list_text */
++      0xFFFFFF, /* list_text_highlighted */
++      0x9BAAC0, /* list_hint_text */
++      0xDCE6F7, /* list_hint_text_highlighted */
++      0x9BAAC0, /* status_bar_text */
++      /* Background colours */
++      0x06132A, /* sys_bar_background */
++      0x0F2342, /* title_bar_background */
++      0x0A1C36, /* list_background */
++      0x2B5FC2, /* list_highlighted_background */
++      0x0F2342, /* nav_bar_background */
++      0x13284A, /* surface_background */
++      0x071429, /* thumbnail_background */
++      0x13284A, /* side_bar_background */
++      0x0F2342, /* status_bar_background */
++      /* List icon colours */
++      0x73A8FF, /* list_icon */
++      0x48D7F0, /* list_switch_on */
++      0x2E7FA0, /* list_switch_on_background */
++      0x9BAAC0, /* list_switch_off */
++      0x2F4E76, /* list_switch_off_background */
++      /* Navigation bar icon colours */
++      0x48D7F0, /* nav_bar_icon_active */
++      0x9BAAC0, /* nav_bar_icon_passive */
++      0x2F4E76, /* nav_bar_icon_disabled */
++      /* Screensaver */
++      0x73A8FF, /* screensaver_tint */
++      /* Misc. colours */
++      0x000000, /* header_shadow */
++      0x000000, /* landscape_border_shadow */
++      0x000000, /* status_bar_shadow */
++      0x000000, /* selection_marker_shadow */
++      0x4C8DFF, /* scrollbar */
++      0x2F4E76, /* divider */
++      0x020814, /* screen_fade */
++      0x4C8DFF, /* missing_thumbnail_icon */
++      0.35f,    /* header_shadow_opacity */
++      0.45f,    /* landscape_border_shadow_opacity */
++      0.6f,     /* status_bar_shadow_opacity */
++      0.1f,     /* selection_marker_shadow_opacity */
++      0.7f      /* screen_fade_opacity */
++   };
++
+    switch (color_theme)
+    {
+       case MATERIALUI_THEME_BLUE:
+@@ -2041,6 +2090,8 @@ static const materialui_theme_t *materialui_get_theme(enum materialui_color_them
+          return &materialui_theme_gray_light;
+       case MATERIALUI_THEME_DRACULA:
+          return &materialui_theme_dracula;
++      case MATERIALUI_THEME_ARMSX2:
++         return &materialui_theme_armsx2;
+       default:
+          break;
+    }
+diff --git a/menu/menu_defines.h b/menu/menu_defines.h
+index d656c66..4d26d9a 100644
+--- a/menu/menu_defines.h
++++ b/menu/menu_defines.h
+@@ -328,6 +328,7 @@ enum materialui_color_theme
+    MATERIALUI_THEME_GRAY_DARK,
+    MATERIALUI_THEME_GRAY_LIGHT,
+    MATERIALUI_THEME_DRACULA,
++   MATERIALUI_THEME_ARMSX2,
+    MATERIALUI_THEME_LAST
+ };
+ 
+diff --git a/menu/menu_setting.c b/menu/menu_setting.c
+index d2034fd..d4ac907 100644
+--- a/menu/menu_setting.c
++++ b/menu/menu_setting.c
+@@ -6719,6 +6719,10 @@ static size_t setting_get_string_representation_uint_materialui_menu_color_theme
+             return strlcpy(s,
+                   msg_hash_to_str(
+                      MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_COLOR_THEME_DRACULA), len);
++         case MATERIALUI_THEME_ARMSX2:
++            return strlcpy(s,
++                  msg_hash_to_str(
++                     MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_COLOR_THEME_ARMSX2), len);
+          default:
+             break;
+       }
+diff --git a/msg_hash.h b/msg_hash.h
+index c048636..8413d5a 100644
+--- a/msg_hash.h
++++ b/msg_hash.h
+@@ -2252,6 +2252,7 @@ enum msg_hash_enums
+    MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_COLOR_THEME_GRAY_DARK,
+    MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_COLOR_THEME_GRAY_LIGHT,
+    MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_COLOR_THEME_DRACULA,
++   MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_COLOR_THEME_ARMSX2,
+ 
+    MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_TRANSITION_ANIM_AUTO,
+    MENU_ENUM_LABEL_VALUE_MATERIALUI_MENU_TRANSITION_ANIM_FADE,

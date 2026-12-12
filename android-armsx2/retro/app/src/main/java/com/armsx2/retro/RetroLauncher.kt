@@ -27,6 +27,8 @@ object RetroLauncher {
     private const val TAG = "ARMSX2-Retro"
     private const val ACTIVITY = "com.retroarch.browser.retroactivity.RetroActivityFuture"
     private const val ASSETS_ROOT = "retroarch"
+    /** MATERIALUI_THEME_ARMSX2 en menu_defines.h tras retroarch-armsx2-theme.patch. */
+    private const val MENU_THEME_ARMSX2 = "25"
 
     fun dataDir(context: Context) = File(context.filesDir, "retroarch")
     fun userDir(context: Context): File =
@@ -95,6 +97,8 @@ object RetroLauncher {
         // Valores iniciales: solo si no están (el usuario puede cambiarlos en RetroArch).
         val defaults = linkedMapOf(
             "menu_driver" to "glui",
+            // Tema "ARMSX2" del menú MaterialUI (lo añade retroarch-armsx2-theme.patch).
+            "materialui_menu_color_theme" to MENU_THEME_ARMSX2,
             // GL: el núcleo de N64 (GLideN64) pide contexto GLES3.
             "video_driver" to "gl",
             "input_overlay_enable" to "true",
@@ -119,6 +123,17 @@ object RetroLauncher {
         }
         migrated.parentFile?.mkdirs()
         migrated.createNewFile()
+        // Menú del juego con el estilo de ARMSX2: una sola vez también en configuraciones que ya
+        // existían (traían el tema por defecto de RetroArch); después manda lo que elija el usuario.
+        val menuMigrated = File(user, "config/.armsx2-menu-v1")
+        if (!menuMigrated.exists()) {
+            updateConfig(
+                cfg,
+                mapOf("menu_driver" to "glui", "materialui_menu_color_theme" to MENU_THEME_ARMSX2),
+                overwrite = true,
+            )
+            menuMigrated.createNewFile()
+        }
         listOf("saves", "states", "system", "screenshots", "playlists", "temp").forEach { File(user, it).mkdirs() }
     }
 

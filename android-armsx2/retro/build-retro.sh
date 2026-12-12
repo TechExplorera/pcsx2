@@ -8,7 +8,8 @@
 #   3. prepara assets/retroarch (menú glui, fuentes, overlays SNES/N64, autoconfig, info);
 #   4. añade al checkout de ARMSX2 el módulo :retroarch, la pantalla "SNES y N64" y sus textos;
 #   5. deja en RETRO_GRADLE_ARGS las propiedades -P que necesita Gradle.
-# El código de RetroArch y de los núcleos no se modifica.
+# Los núcleos no se modifican. A RetroArch solo se le añade el tema de color "ARMSX2" del
+# menú MaterialUI (retroarch-armsx2-theme.patch), para que el menú del juego tenga el estilo de la app.
 
 RETROARCH_REPO="https://github.com/libretro/RetroArch"
 RETROARCH_REF="d573cf7b627f924f721e2ef7e426390c330bdaca"
@@ -61,6 +62,9 @@ retro_prepare() {
   log "RetroArch y núcleos libretro (SNES / N64)"
   retro_fetch "$retro/RetroArch" "$RETROARCH_REPO" "$RETROARCH_REF"
   git -C "$retro/RetroArch" submodule update --init --depth 1 2>/dev/null || true
+  if ! git -C "$retro/RetroArch" apply --check -R "$RETRO_HERE/retroarch-armsx2-theme.patch" 2>/dev/null; then
+    git -C "$retro/RetroArch" apply "$RETRO_HERE/retroarch-armsx2-theme.patch"
+  fi
   retro_fetch "$retro/snes9x" "$SNES9X_REPO" "$SNES9X_REF"
   retro_fetch "$retro/mupen64plus-libretro-nx" "$MUPEN_REPO" "$MUPEN_REF"
   retro_fetch "$retro/retroarch-assets" "$ASSETS_REPO" "$ASSETS_REF" /glui/ /pkg/ /sounds/ /COPYING
