@@ -68,6 +68,9 @@ frontend Android de [RetroArch](https://github.com/libretro/RetroArch) sin modif
   N64), toca un juego y se abre en RetroArch con el overlay táctil del sistema. La ROM se copia a
   `Android/data/com.armsx2/files/retroarch/roms/`; las partidas, estados y la configuración
   quedan en `Android/data/com.armsx2/files/retroarch/`. **Abrir RetroArch** abre su menú sin juego.
+- La pantalla funciona como la biblioteca de PS2: búsqueda, filtro por sistema, cuadrícula o lista,
+  orden, portadas (libretro-thumbnails) y ajustes (⚙) de mando táctil, vídeo y partidas.
+- Mandos táctiles propios de ARMSX2 para SNES y N64 (`retro/overlays/make_overlays.py`).
 - `RETRO=0 ./build.sh` compila el APK sin esta parte.
 - No se incluyen ROMs: usa copias de tus propios cartuchos.
 

@@ -31,7 +31,7 @@ object RetroLauncher {
     fun dataDir(context: Context) = File(context.filesDir, "retroarch")
     fun userDir(context: Context): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "retroarch")
-    private fun configFile(context: Context) = File(userDir(context), "config/retroarch.cfg")
+    fun configFile(context: Context) = File(userDir(context), "config/retroarch.cfg")
 
     /** Copia los assets y enlaza los núcleos si la app se instaló o actualizó desde la última vez. */
     @Synchronized
@@ -106,15 +106,29 @@ object RetroLauncher {
         )
         updateConfig(cfg, paths, overwrite = true)
         updateConfig(cfg, defaults, overwrite = false)
-        // Overlay propio de cada sistema, como ajuste por núcleo de RetroArch.
+        // Overlay propio de cada sistema, como ajuste por núcleo de RetroArch. Una sola vez, la
+        // primera vez que corre esta versión, se cambia el mando clásico de RetroArch que ponían
+        // las primeras versiones por el de ARMSX2; después se respeta lo que elija el usuario
+        // (en los ajustes de ARMSX2 o en el menú de RetroArch).
+        val migrated = File(user, "config/.armsx2-overlay-v2")
         for (system in RetroSystem.entries) {
-            val coreCfg = File(user, "config/${system.libraryName}/${system.libraryName}.cfg")
-            updateConfig(coreCfg, mapOf("input_overlay" to "$data/overlays/${system.overlay}"), overwrite = false)
+            val coreCfg = coreConfigFile(context, system)
+            val current = readConfig(coreCfg)["input_overlay"]
+            val replaceOld = !migrated.exists() && current == "$data/overlays/${system.oldOverlay}"
+            updateConfig(coreCfg, mapOf("input_overlay" to "$data/overlays/${system.overlay}"), overwrite = replaceOld)
         }
+        migrated.parentFile?.mkdirs()
+        migrated.createNewFile()
         listOf("saves", "states", "system", "screenshots", "playlists", "temp").forEach { File(user, it).mkdirs() }
     }
 
     /** Escribe claves en formato de RetroArch (clave = "valor") conservando el resto del fichero. */
+    /** Claves de un .cfg de RetroArch (valores sin comillas). */
+    internal fun readConfig(file: File): Map<String, String> =
+        if (!file.isFile) emptyMap() else file.readLines()
+            .filter { '=' in it && !it.trimStart().startsWith('#') }
+            .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim().trim('"') }
+
     internal fun updateConfig(file: File, values: Map<String, String>, overwrite: Boolean) {
         file.parentFile?.mkdirs()
         val lines = if (file.isFile) file.readLines().toMutableList() else mutableListOf()

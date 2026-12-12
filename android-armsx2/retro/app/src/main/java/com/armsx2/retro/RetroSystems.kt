@@ -17,7 +17,10 @@ enum class RetroSystem(
     val coreLib: String,
     val coreFile: String,
     val libraryName: String,
+    /** Mando táctil de ARMSX2 (overlays/armsx2, generado por overlays/make_overlays.py). */
     val overlay: String,
+    /** Mando que ponían las primeras versiones; se cambia por [overlay] si sigue puesto. */
+    val oldOverlay: String,
     val extensions: Set<String>,
 ) {
     SNES(
@@ -26,7 +29,8 @@ enum class RetroSystem(
         coreLib = "libsnes9x_libretro_android.so",
         coreFile = "snes9x_libretro_android.so",
         libraryName = "Snes9x",
-        overlay = "gamepads/snes/snes.cfg",
+        overlay = "armsx2/snes.cfg",
+        oldOverlay = "gamepads/snes/snes.cfg",
         extensions = setOf("smc", "sfc", "swc", "fig", "bs", "st"),
     ),
     N64(
@@ -35,7 +39,8 @@ enum class RetroSystem(
         coreLib = "libmupen64plus_next_gles3_libretro_android.so",
         coreFile = "mupen64plus_next_gles3_libretro_android.so",
         libraryName = "Mupen64Plus-Next",
-        overlay = "gamepads/n64/n64.cfg",
+        overlay = "armsx2/n64.cfg",
+        oldOverlay = "gamepads/n64/n64.cfg",
         extensions = setOf("n64", "v64", "z64", "ndd"),
     );
 

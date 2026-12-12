@@ -84,6 +84,8 @@ retro_prepare() {
   cp "$retro/retroarch-assets/pkg/"*.ttf "$retro/retroarch-assets/pkg/"*.txt "$a/assets/pkg/"
   cp "$retro/retroarch-assets/COPYING" "$a/assets/COPYING"
   cp -r "$retro/common-overlays/gamepads/"{neo-retropad,snes,n64} "$a/overlays/gamepads/"
+  # Mandos táctiles de ARMSX2 para SNES y N64 (PNG ya generados en el repositorio)
+  cp -r "$RETRO_HERE/overlays/armsx2" "$a/overlays/armsx2"
   cp -r "$retro/retroarch-joypad-autoconfig/android" "$a/autoconfig/android"
   cp "$retro/libretro-core-info/"*.info "$a/info/"
 

@@ -35,7 +35,7 @@ SHA-256 `98facb471a4b72a20aa360311fa19dd1882bfa7f7bc8d6a25e903cb6b62c97a6`
 ## Rama `claude/armsx2-retroarch-snes-n64`: SNES y N64 con RetroArch
 
 **APK:** `releases/ARMSX2-github-release-3587306-retro-arm64.apk`, 78,9 MB, compilado aquí,
-SHA-256 `9bbd94b5212d60fa471436fde82caa861db64b60420551ba640b368acbfe1799` (versión 2, con la corrección de R8).
+SHA-256 `93b8a1f9b92754a517f3d2e0f57d07c736481eeb25bea44902e259763342a265` (versión 3: mandos y biblioteca nuevos).
 **Sin FFmpeg** (`libps2media.so`), igual que el primer APK local: el proxy de este entorno da 403
 al descargarlo. El APK de GitHub Actions de esta rama sí lo traerá.
 
@@ -73,7 +73,21 @@ Versiones fijadas (`retro/build-retro.sh`):
   Mali-G68):** SNES funciona. **Chrono Trigger** corre en Snes9x dentro de ARMSX2 (proceso
   `com.armsx2:retroarch`) con el overlay táctil de SNES; "Abrir RetroArch" y ActRaiser 2 también
   arrancan sin errores en el log.
-- **Pendiente:** probar un juego de **N64** (Mupen64Plus-Next GLES3) y medir su rendimiento.
+- **Versión 3 (compilada, sin probar en dispositivo):**
+  - **Mandos táctiles propios** (`retro/overlays`, generados con `make_overlays.py`): estilo de
+    ARMSX2 (cristal translúcido, borde fino, letras A/B/X/Y con los colores de SNES; stick, C
+    amarillos y A/B azul/verde en N64). Sustituyen una vez al mando clásico de RetroArch; el
+    clásico se puede volver a elegir en Ajustes.
+  - **Biblioteca como la de PS2:** barra con el total de juegos, búsqueda con el teclado de
+    ARMSX2, filtro Todos/SNES/N64, cuadrícula o lista (se recuerda), orden por nombre, sistema,
+    tamaño o recientes, y **portadas** de libretro-thumbnails (raw.githubusercontent.com; la lista
+    de cada sistema se baja por la API de GitHub y se empareja normalizando nombres, p. ej.
+    "Breath of Fire 2" → "Breath of Fire II (USA)"). Sin coincidencia se muestra el título.
+  - **Ajustes** (⚙) con los controles de ARMSX2: mando ARMSX2/RetroArch/oculto, opacidad,
+    ocultar con mando físico, relación de aspecto, escalado entero, filtro bilineal, FPS,
+    guardar estado al salir, continuar al abrir, rebobinar y acceso al menú de RetroArch.
+    Se escriben en `retroarch.cfg` y en la configuración de cada núcleo.
+- **Pendiente:** probar la versión 3 en el móvil y un juego de **N64** (Mupen64Plus-Next GLES3) y medir su rendimiento.
 - Conocido: el menú y el juego de RetroArch van en otra tarea (taskAffinity propia); para volver a
   ARMSX2, sal de RetroArch desde su menú (Salir) o con Recientes.
 
