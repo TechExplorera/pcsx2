@@ -105,6 +105,8 @@ class RetroViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun showError(message: String) { state.value = state.value.copy(error = message) }
+
     fun dismissError() { state.value = state.value.copy(error = null) }
 
     private companion object {

@@ -11,5 +11,6 @@
  "retro.empty": "No hay juegos de SNES (.sfc .smc) ni de N64 (.z64 .n64 .v64) en esta carpeta.",
  "retro.error.folder": "No se pudo leer la carpeta: %s",
  "retro.error.open": "No se pudo abrir %1$s: %2$s",
+ "retro.error.picker": "Este dispositivo no tiene selector de carpetas. Activa la app \"Archivos\" del sistema (DocumentsUI) e inténtalo de nuevo.",
  "retro.error.prepare": "No se pudo preparar RetroArch: %s"
 }

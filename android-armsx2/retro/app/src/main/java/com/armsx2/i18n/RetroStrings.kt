@@ -15,5 +15,6 @@ val RETRO_EN: Map<String, String> = mapOf(
     "retro.empty" to "No SNES (.sfc .smc) or N64 (.z64 .n64 .v64) games were found in this folder.",
     "retro.error.folder" to "The folder could not be read: %s",
     "retro.error.open" to "%1\$s could not be opened: %2\$s",
+    "retro.error.picker" to "This device has no folder picker. Enable the system \"Files\" app (DocumentsUI) and try again.",
     "retro.error.prepare" to "RetroArch could not be prepared: %s",
 )

@@ -35,7 +35,7 @@ SHA-256 `98facb471a4b72a20aa360311fa19dd1882bfa7f7bc8d6a25e903cb6b62c97a6`
 ## Rama `claude/armsx2-retroarch-snes-n64`: SNES y N64 con RetroArch
 
 **APK:** `releases/ARMSX2-github-release-3587306-retro-arm64.apk`, 78,9 MB, compilado aquí,
-SHA-256 `55cab4c229bfc35b91e6ad8ac5f9fbc1c073eba9805cd0057e2c37c702722930`.
+SHA-256 `9bbd94b5212d60fa471436fde82caa861db64b60420551ba640b368acbfe1799` (versión 2, con la corrección de R8).
 **Sin FFmpeg** (`libps2media.so`), igual que el primer APK local: el proxy de este entorno da 403
 al descargarlo. El APK de GitHub Actions de esta rama sí lo traerá.
 
@@ -60,7 +60,16 @@ Versiones fijadas (`retro/build-retro.sh`):
   `libsnes9x_libretro_android.so`, `libmupen64plus_next_gles3_libretro_android.so` (enlaza
   `libGLESv3.so`), 511 ficheros en `assets/retroarch`, actividad `RetroActivityFuture` con
   `process=":retroarch"` en el manifiesto, todas las `.so` alineadas a 16 KB y `zipalign -P 16` OK.
-- **Sin probar en dispositivo:** ApkRunner no tiene minutos. Falta comprobar en el móvil que
+- **Prueba en el móvil del usuario (versión 1, Galaxy A25 / Android 15):** la lista de ROMs cargaba,
+  pero al abrir un juego el proceso `com.armsx2:retroarch` abortaba con
+  `JNI DETECTED ERROR IN APPLICATION: mid == null in call to CallBooleanMethod` (desde `rarch_main`).
+  Causa: R8 (minify de la variante Release de ARMSX2) quitaba o renombraba métodos Java de
+  `RetroActivityCommon` que el código nativo busca por nombre. **Corregido** en la versión 2 con
+  `retroarch-module/proguard-retroarch.pro` (`-keep class com.retroarch.**` y `com.libretro.**`),
+  aplicado como `consumerProguardFiles`; el `mapping.txt` confirma que las clases conservan su nombre.
+  También: si el sistema no tiene selector de carpetas (`OPEN_DOCUMENT_TREE`), se muestra un aviso
+  en vez de cerrarse.
+- **Versión 2 sin probar en dispositivo todavía.** Falta comprobar en el móvil que
   RetroArch abre, que carga un juego de SNES y uno de N64 y el rendimiento de Mupen64Plus-Next
   (GLES3) en el Mali-G68.
 - Conocido: el menú y el juego de RetroArch van en otra tarea (taskAffinity propia); para volver a

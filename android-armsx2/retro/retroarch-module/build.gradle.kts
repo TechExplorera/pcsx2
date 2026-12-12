@@ -31,6 +31,8 @@ android {
         // Lo que RetroActivityCommon lee de BuildConfig: compilación normal (no Play ni Quest).
         buildConfigField("boolean", "PLAY_STORE_BUILD", "false")
         buildConfigField("boolean", "META_QUEST_BUILD", "false")
+        // ARMSX2 Release usa R8: conservar las clases que el código nativo llama por JNI.
+        consumerProguardFiles("proguard-retroarch.pro")
     }
 
     buildFeatures { buildConfig = true }

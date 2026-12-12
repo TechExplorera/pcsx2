@@ -99,19 +99,20 @@ retro_prepare() {
   cp -r "$RETRO_HERE/app/src/main/java/com/armsx2/." "$android/app/src/main/java/com/armsx2/"
   mkdir -p "$android/retroarch-module"
   cp "$RETRO_HERE/retroarch-module/"* "$android/retroarch-module/"
-  # Textos en español: se añaden al final de es.json (una sola vez).
-  local es="$android/app/src/main/assets/i18n/es.json"
-  if ! grep -q '"retro.title"' "$es"; then
-    python3 - "$es" "$RETRO_HERE/i18n/es.json" <<'PY'
+  # Textos en español: se añaden al final de es.json las claves que falten.
+  python3 - "$android/app/src/main/assets/i18n/es.json" "$RETRO_HERE/i18n/es.json" <<'PY'
 import json, sys
 path, extra_path = sys.argv[1], sys.argv[2]
 text = open(path, encoding="utf-8").read().rstrip()
-extra = open(extra_path, encoding="utf-8").read().strip()[1:-1].strip()
-text = text[:-1].rstrip() + ",\n " + extra + "\n}\n"
-json.loads(text)
-open(path, "w", encoding="utf-8").write(text)
+have = json.loads(text)
+extra = {k: v for k, v in json.load(open(extra_path, encoding="utf-8")).items() if k not in have}
+if extra:
+    lines = ",\n".join(" " + json.dumps(k, ensure_ascii=False) + ": " + json.dumps(v, ensure_ascii=False)
+                       for k, v in extra.items())
+    text = text[:-1].rstrip() + ",\n" + lines + "\n}\n"
+    json.loads(text)
+    open(path, "w", encoding="utf-8").write(text)
 PY
-  fi
 
   RETRO_GRADLE_ARGS=(
     "-Parmsx2.retroarchDir=$retro/RetroArch"

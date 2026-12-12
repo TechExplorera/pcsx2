@@ -47,6 +47,7 @@ fun RetroScreen(onBack: () -> Unit, viewModel: RetroViewModel = viewModel()) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) viewModel.setFolder(uri)
     }
+    val pickerError = str("retro.error.picker")
     val scroll = rememberScrollState()
     ControllerAutoScroll(scroll)
     ArmsBackdrop {
@@ -81,7 +82,11 @@ fun RetroScreen(onBack: () -> Unit, viewModel: RetroViewModel = viewModel()) {
                         ActionButton(
                             if (state.folder == null) str("retro.folder.pick") else str("retro.folder.change"),
                             "retro.folder.pick",
-                        ) { picker.launch(null) }
+                        ) {
+                            // Algunos sistemas no tienen selector de carpetas (DocumentsUI desactivado).
+                            runCatching { picker.launch(null) }
+                                .onFailure { viewModel.showError(pickerError) }
+                        }
                         if (state.folder != null) {
                             ActionButton(str("retro.scan"), "retro.scan", enabled = !state.scanning, onClick = viewModel::rescan)
                         }
