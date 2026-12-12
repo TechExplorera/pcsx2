@@ -18,10 +18,16 @@ SHA-256 `4e5fc92df01a0567b27d24154de48feae9a9ff78ea1de01e26c34d70b63d552d`
     (compatible con Android 15+ con páginas de 16 KB)
   - incluye `libemucore.so` (núcleo PCSX2 + JIT ARM64) y `liblibrashader_capi.so`
 
+## Verificado en dispositivo (captura del usuario, 12-dic-2026)
+
+- Móvil del usuario con **Mali-G68**: la app abre, carga el BIOS y arranca
+  **Resident Evil 4 (SLES-53702, ISO)** con el renderizador **Vulkan**.
+- La opción "Driver de GPU" (Mesa Turnip / Adreno) **no sirve en Mali**: solo es para GPUs Adreno.
+  Hay que dejar el driver del sistema.
+
 ## Pendiente
 
-- **Probar en el móvil:** instalar, cargar el BIOS propio y arrancar un juego (Vulkan y OpenGL).
-  No se pudo probar en dispositivo en la nube porque la cuenta de ApkRunner no tiene minutos.
+- Medir FPS y estabilidad en partida (Vulkan frente a OpenGL) en el Mali-G68.
 - **FFmpeg desactivado en este APK local:** el proxy de este entorno devolvió 403 al descargar
   `github.com/ffmpeg/ffmpeg/archive/n8.1.1.tar.gz`. Solo afecta a los formatos multimedia extra
   del "PS2 Mode" (vídeo y música del menú tipo BIOS); la emulación no se ve afectada. Con el
