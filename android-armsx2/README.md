@@ -49,6 +49,28 @@ Necesitas JDK 17, git, python3, curl, unzip y rustup.
 mano (*Run workflow*), elige commit y variante si quieres, y descarga el APK desde los
 *artifacts* de la ejecución.
 
+## SNES y Nintendo 64 (RetroArch)
+
+En esta rama el APK trae además una pantalla **SNES y N64** (menú lateral, 🕹️) que usa el
+frontend Android de [RetroArch](https://github.com/libretro/RetroArch) sin modificar:
+
+- `retro/build-retro.sh` descarga RetroArch, los núcleos **Snes9x** y **Mupen64Plus-Next (GLES3)**
+  y los assets (menú glui, overlays SNES/N64, autoconfig de mandos, `.info` de los núcleos) en
+  commits fijados, compila los núcleos con `ndk-build` y añade al checkout de ARMSX2:
+  - el módulo Gradle `:retroarch` (`retro/retroarch-module`), que compila `libretroarch-activity.so`
+    desde `pkg/android/phoenix-common/jni` y usa `RetroActivityFuture` de RetroArch;
+  - la pantalla Compose (`retro/app/.../ui/retro`) y el lanzador (`retro/app/.../retro`);
+  - `retro/armsx2-retro.patch`: ruta, menú, dependencia y textos en `settings.gradle.kts`,
+    `app/build.gradle.kts`, navegación e `I18n.kt`.
+- RetroArch corre en su propio proceso (`com.armsx2:retroarch`), así que no comparte memoria
+  ni estado con el emulador de PS2.
+- Uso: elige la carpeta de ROMs (`.sfc .smc .swc .fig .bs` para SNES, `.z64 .n64 .v64 .ndd` para
+  N64), toca un juego y se abre en RetroArch con el overlay táctil del sistema. La ROM se copia a
+  `Android/data/com.armsx2/files/retroarch/roms/`; las partidas, estados y la configuración
+  quedan en `Android/data/com.armsx2/files/retroarch/`. **Abrir RetroArch** abre su menú sin juego.
+- `RETRO=0 ./build.sh` compila el APK sin esta parte.
+- No se incluyen ROMs: usa copias de tus propios cartuchos.
+
 ## Instalar y usar
 
 1. Instala el APK. Si no hay keystore propio, la variante Release va firmada con la clave debug.

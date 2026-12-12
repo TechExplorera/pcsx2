@@ -1,0 +1,109 @@
+diff --git a/platforms/android/app/build.gradle.kts b/platforms/android/app/build.gradle.kts
+index 3ec83e0..bebfc5d 100644
+--- a/platforms/android/app/build.gradle.kts
++++ b/platforms/android/app/build.gradle.kts
+@@ -173,6 +173,12 @@ android {
+     sourceSets {
+         getByName("main") {
+             if (armsx2DiscordSdkDir != null) jniLibs.srcDir(armsx2DiscordSdkDir)
++            // SNES / N64: the libretro cores (jniLibs/arm64-v8a/lib*_libretro_android.so) and
++            // RetroArch's assets (assets/retroarch/...), staged by android-armsx2/retro/build-retro.sh.
++            providers.gradleProperty("armsx2.retroStageDir").orNull?.let { stage ->
++                jniLibs.srcDir(File(stage, "jniLibs"))
++                assets.srcDir(File(stage, "assets"))
++            }
+         }
+     }
+ 
+@@ -424,6 +430,8 @@ val checkNoWindowModals by tasks.registering {
+ tasks.named("preBuild") { dependsOn(checkNoWindowModals) }
+ 
+ dependencies {
++    // RetroArch's Android frontend (SNES / N64 screen), runs in its own :retroarch process.
++    implementation(project(":retroarch"))
+     // Discord Social SDK. Its .aar's manifest declares RECORD_AUDIO plus foreground-service and
+     // audio-settings permissions for its voice features, and the manifest merger folds them into
+     // ARMSX2. RECORD_AUDIO is ours as well now (the emulated PS2 microphone reads the device's
+diff --git a/platforms/android/app/src/main/java/com/armsx2/i18n/I18n.kt b/platforms/android/app/src/main/java/com/armsx2/i18n/I18n.kt
+index 98fc9e9..66b6f39 100644
+--- a/platforms/android/app/src/main/java/com/armsx2/i18n/I18n.kt
++++ b/platforms/android/app/src/main/java/com/armsx2/i18n/I18n.kt
+@@ -2673,4 +2673,4 @@ private val BASE_EN: Map<String, String> = mapOf(
+  *
+  * See I18nLsfg.kt in the github and play source sets.
+  */
+-val EN: Map<String, String> = BASE_EN + LSFG_EN
++val EN: Map<String, String> = BASE_EN + LSFG_EN + RETRO_EN
+diff --git a/platforms/android/app/src/main/java/com/armsx2/navigation/AppNavigation.kt b/platforms/android/app/src/main/java/com/armsx2/navigation/AppNavigation.kt
+index 8518063..2f6e921 100644
+--- a/platforms/android/app/src/main/java/com/armsx2/navigation/AppNavigation.kt
++++ b/platforms/android/app/src/main/java/com/armsx2/navigation/AppNavigation.kt
+@@ -126,6 +126,7 @@ fun AppNavigation() {
+                 AppRoute.Friends -> FriendsScreen(onBack = UiNavigator::home)
+                 AppRoute.RemotePlay -> com.armsx2.remoteplay.RemotePlayScreen(onBack = UiNavigator::home)
+                 AppRoute.About -> AboutScreen(onBack = UiNavigator::home)
++                AppRoute.Retro -> com.armsx2.ui.retro.RetroScreen(onBack = UiNavigator::home)
+             }
+         }
+ 
+diff --git a/platforms/android/app/src/main/java/com/armsx2/navigation/AppRoute.kt b/platforms/android/app/src/main/java/com/armsx2/navigation/AppRoute.kt
+index c0ed125..cdcc1ad 100644
+--- a/platforms/android/app/src/main/java/com/armsx2/navigation/AppRoute.kt
++++ b/platforms/android/app/src/main/java/com/armsx2/navigation/AppRoute.kt
+@@ -31,6 +31,7 @@ sealed interface AppRoute {
+     // can be hosted.
+     data object RemotePlay : AppRoute
+     data object About : AppRoute
++    data object Retro : AppRoute
+ }
+ 
+ enum class SettingsCategory {
+diff --git a/platforms/android/app/src/main/java/com/armsx2/navigation/NavigationDrawer.kt b/platforms/android/app/src/main/java/com/armsx2/navigation/NavigationDrawer.kt
+index 964e013..35dcc7e 100644
+--- a/platforms/android/app/src/main/java/com/armsx2/navigation/NavigationDrawer.kt
++++ b/platforms/android/app/src/main/java/com/armsx2/navigation/NavigationDrawer.kt
+@@ -237,6 +237,8 @@ private fun DrawerContent(selected: AppRoute, onNavigate: (AppRoute) -> Unit, on
+         DrawerItem("news.title", "📰", AppRoute.News),
+         DrawerItem("friends.title", "👥", AppRoute.Friends, friendsBadge = true),
+         DrawerItem("remoteplay.title", "📡", AppRoute.RemotePlay),
++        // SNES and N64 games, played in RetroArch.
++        DrawerItem("retro.title", "🕹️", AppRoute.Retro),
+         // About left the settings tab strip: it is a read-only page, not a setting, and it sat in
+         // the tab row costing a slot on every settings visit.
+         DrawerItem("about.title", "ℹ️", AppRoute.About),
+@@ -406,4 +408,5 @@ private fun sameDestination(current: AppRoute, target: AppRoute): Boolean = when
+     AppRoute.Friends -> current is AppRoute.Friends
+     AppRoute.RemotePlay -> current is AppRoute.RemotePlay
+     AppRoute.About -> current is AppRoute.About
++    AppRoute.Retro -> current is AppRoute.Retro
+ }
+diff --git a/platforms/android/app/src/main/java/com/armsx2/ui/ps2/Ps2Screen.kt b/platforms/android/app/src/main/java/com/armsx2/ui/ps2/Ps2Screen.kt
+index 3255bd8..bcf1e67 100644
+--- a/platforms/android/app/src/main/java/com/armsx2/ui/ps2/Ps2Screen.kt
++++ b/platforms/android/app/src/main/java/com/armsx2/ui/ps2/Ps2Screen.kt
+@@ -124,6 +124,11 @@ private fun Ps2Routes() {
+             AppRoute.Friends -> Ps2Open.node("friends")
+             AppRoute.RemotePlay -> Ps2Open.node("remoteplay")
+             AppRoute.About -> Ps2Open.node("about")
++            // No PS2 Mode page for it: leave PS2 Mode for the regular screen.
++            AppRoute.Retro -> {
++                Ps2Mode.exit()
++                UiNavigator.navigate(AppRoute.Retro)
++            }
+         }
+     }
+ }
+diff --git a/platforms/android/settings.gradle.kts b/platforms/android/settings.gradle.kts
+index bbd5d73..99a440d 100644
+--- a/platforms/android/settings.gradle.kts
++++ b/platforms/android/settings.gradle.kts
+@@ -35,4 +35,8 @@ dependencyResolutionManagement {
+ 
+ rootProject.name = "ARMSX2"
+ include(":app")
++// RetroArch (libretro) frontend for the SNES / N64 screen. RETROARCH_DIR points at a RetroArch
++// checkout; build-retro.sh in android-armsx2/retro sets it up.
++include(":retroarch")
++project(":retroarch").projectDir = file("retroarch-module")
+  
+\ No newline at end of file

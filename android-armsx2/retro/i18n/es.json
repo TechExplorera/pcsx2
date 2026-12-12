@@ -1,0 +1,15 @@
+{
+ "retro.title": "SNES y N64",
+ "retro.intro": "Los juegos de Super Nintendo y Nintendo 64 se ejecutan en RetroArch (núcleos Snes9x y Mupen64Plus-Next). Usa la combinación de menú o el botón de menú del overlay para abrir el menú de RetroArch; las partidas se guardan en Android/data/com.armsx2/files/retroarch.",
+ "retro.folder": "Carpeta de ROMs",
+ "retro.folder.none": "No has elegido carpeta",
+ "retro.folder.pick": "Elegir carpeta",
+ "retro.folder.change": "Cambiar carpeta",
+ "retro.scan": "Buscar de nuevo",
+ "retro.openMenu": "Abrir RetroArch",
+ "retro.opening": "Abriendo %s…",
+ "retro.empty": "No hay juegos de SNES (.sfc .smc) ni de N64 (.z64 .n64 .v64) en esta carpeta.",
+ "retro.error.folder": "No se pudo leer la carpeta: %s",
+ "retro.error.open": "No se pudo abrir %1$s: %2$s",
+ "retro.error.prepare": "No se pudo preparar RetroArch: %s"
+}

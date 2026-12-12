@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0+
+     La actividad nativa de RetroArch (pkg/android/phoenix) dentro del APK de ARMSX2.
+     Va en su propio proceso, ":retroarch": RetroArch sale con exit() al cerrar y así no
+     se lleva por delante el proceso de ARMSX2 ni comparte estado con su núcleo PS2.
+     No es exportada ni lanzador: solo la abre ARMSX2 (RetroLauncher) con ROM y núcleo. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:glEsVersion="0x00030000" android:required="false" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <application>
+        <activity
+            android:name="com.retroarch.browser.retroactivity.RetroActivityFuture"
+            android:process=":retroarch"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.armsx2.retroarch"
+            android:excludeFromRecents="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|density|colorMode|layoutDirection"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+            <meta-data android:name="android.app.lib_name" android:value="retroarch-activity" />
+            <meta-data android:name="android.app.func_name" android:value="ANativeActivity_onCreate" />
+        </activity>
+    </application>
+</manifest>

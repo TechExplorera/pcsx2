@@ -10,6 +10,7 @@
 #   ./build.sh                    # compila el commit fijado (ARMSX2_REF)
 #   ARMSX2_REF=master ./build.sh  # último master
 #   VARIANT=Debug ./build.sh      # variante debug
+#   RETRO=0 ./build.sh            # sin la pantalla SNES / N64 (RetroArch)
 #
 # Requisitos: JDK 17, git, python3, curl, unzip, rustup (o cargo). El script instala
 # Android SDK, NDK 29.0.14206865, CMake 3.31.6 y platform 37 si faltan.
@@ -20,6 +21,7 @@ ARMSX2_REPO="${ARMSX2_REPO:-https://github.com/ARMSX2/ARMSX2}"
 ARMSX2_REF="${ARMSX2_REF:-3587306ea12950b16fc2573be0a1cddb50b0b97f}"
 VARIANT="${VARIANT:-Release}"          # Release | Debug
 FLAVOR="${FLAVOR:-Github}"             # Github (sideload, con actualizador) | Play
+RETRO="${RETRO:-1}"                    # 1: añade SNES y N64 con RetroArch (retro/build-retro.sh)
 NDK_VERSION="29.0.14206865"
 CMAKE_VERSION="3.31.6"
 
@@ -72,13 +74,20 @@ main() {
   log "Target Rust para librashader"
   rustup target add aarch64-linux-android >/dev/null
 
+  RETRO_GRADLE_ARGS=()
+  if [ "$RETRO" = 1 ]; then
+    # shellcheck source=retro/build-retro.sh
+    source "$HERE/retro/build-retro.sh"
+    retro_prepare "$SRC"
+  fi
+
   cd "$SRC/platforms/android"
   echo "sdk.dir=$ANDROID_HOME" > local.properties
   log "Compilando :app:assemble${FLAVOR}${VARIANT}"
   # Maven Central a veces responde 429 (Too Many Requests): reintentar; lo compilado queda en caché
   local try
   for try in 1 2 3; do
-    ./gradlew --no-daemon ":app:assemble${FLAVOR}${VARIANT}" && break
+    ./gradlew --no-daemon "${RETRO_GRADLE_ARGS[@]}" ":app:assemble${FLAVOR}${VARIANT}" && break
     [ "$try" -lt 3 ] || { echo "La compilación falló 3 veces" >&2; exit 1; }
     log "Reintentando en 60 s ($try/3)"; sleep 60
   done
@@ -90,8 +99,10 @@ main() {
   commit="$(git -C "$SRC" rev-parse --short HEAD)"
   apk="$(find app/build/outputs/apk/"$flavor_lc"/"$variant_lc" -name '*.apk' | head -n1)"
   [ -n "$apk" ] || { echo "No se generó el APK" >&2; exit 1; }
-  cp "$apk" "$OUT/ARMSX2-${flavor_lc}-${variant_lc}-${commit}-arm64.apk"
-  log "APK: $OUT/ARMSX2-${flavor_lc}-${variant_lc}-${commit}-arm64.apk"
+  local name="ARMSX2-${flavor_lc}-${variant_lc}-${commit}"
+  [ "$RETRO" = 1 ] && name="${name}-retro"
+  cp "$apk" "$OUT/${name}-arm64.apk"
+  log "APK: $OUT/${name}-arm64.apk"
 }
 
 main "$@"
