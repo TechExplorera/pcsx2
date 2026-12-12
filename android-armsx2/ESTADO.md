@@ -32,6 +32,40 @@ SHA-256 `98facb471a4b72a20aa360311fa19dd1882bfa7f7bc8d6a25e903cb6b62c97a6`
 - Ya resuelto: el APK local no tenía FFmpeg (el proxy del entorno devolvía 403 al
   descargarlo). Se sustituyó por el APK de GitHub Actions, que sí lo incluye.
 
+## Rama `claude/armsx2-retroarch-snes-n64`: SNES y N64 con RetroArch
+
+**APK:** `releases/ARMSX2-github-release-3587306-retro-arm64.apk`, 78,9 MB, compilado aquí,
+SHA-256 `55cab4c229bfc35b91e6ad8ac5f9fbc1c073eba9805cd0057e2c37c702722930`.
+**Sin FFmpeg** (`libps2media.so`), igual que el primer APK local: el proxy de este entorno da 403
+al descargarlo. El APK de GitHub Actions de esta rama sí lo traerá.
+
+Versiones fijadas (`retro/build-retro.sh`):
+
+| Componente | Commit |
+|---|---|
+| libretro/RetroArch (frontend `pkg/android`) | `d573cf7` |
+| libretro/snes9x (núcleo SNES) | `f79edac` |
+| libretro/mupen64plus-libretro-nx (núcleo N64, GLES3) | `8623e49` |
+| retroarch-assets (glui, fuentes, sonidos) | `b44ba03` |
+| common-overlays (neo-retropad, snes, n64) | `e264974` |
+| retroarch-joypad-autoconfig (android) | `0a675f2` |
+| libretro-core-info | `eac3a27` |
+
+- **Implementado:** módulo `:retroarch` (RetroActivityFuture de RetroArch, proceso `:retroarch`),
+  núcleos como `lib*_libretro_android.so`, assets en `assets/retroarch`, pantalla "SNES y N64"
+  en el menú lateral (carpeta de ROMs, lista por sistema, "Abrir RetroArch"), textos EN/ES,
+  configuración de RetroArch escrita por ARMSX2 (rutas, menú glui, overlay táctil por núcleo).
+- **Compilado:** `:app:assembleGithubRelease` correcto (`BUILD SUCCESSFUL in 7m 11s`).
+- **Comprobado en el APK:** `libretroarch-activity.so`, `libvulkan_driver_hook.so`,
+  `libsnes9x_libretro_android.so`, `libmupen64plus_next_gles3_libretro_android.so` (enlaza
+  `libGLESv3.so`), 511 ficheros en `assets/retroarch`, actividad `RetroActivityFuture` con
+  `process=":retroarch"` en el manifiesto, todas las `.so` alineadas a 16 KB y `zipalign -P 16` OK.
+- **Sin probar en dispositivo:** ApkRunner no tiene minutos. Falta comprobar en el móvil que
+  RetroArch abre, que carga un juego de SNES y uno de N64 y el rendimiento de Mupen64Plus-Next
+  (GLES3) en el Mali-G68.
+- Conocido: el menú y el juego de RetroArch van en otra tarea (taskAffinity propia); para volver a
+  ARMSX2, sal de RetroArch desde su menú (Salir) o con Recientes.
+
 ## Problemas encontrados y soluciones
 
 | Problema | Solución |
