@@ -15,5 +15,6 @@ default = ["pipewire"]
 pipewire = ["dep:pipewire"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
 # v0_3_49: pw_buffer.requested + PW_KEY_TARGET_OBJECT. Minimum runtime libpipewire 0.3.49.
 pipewire = { version = "0.10", optional = true, features = ["v0_3_49"] }

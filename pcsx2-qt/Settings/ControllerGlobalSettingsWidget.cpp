@@ -10,6 +10,11 @@
 #include "pcsx2/Input/InputManager.h"
 #include "pcsx2/Input/SDLInputSource.h"
 
+#include <QtWidgets/QCheckBox>
+#include <QtWidgets/QGroupBox>
+#include <QtWidgets/QLabel>
+#include <QtWidgets/QVBoxLayout>
+
 ControllerGlobalSettingsWidget::ControllerGlobalSettingsWidget(QWidget* parent, ControllerSettingsWindow* dialog)
 	: QWidget(parent)
 	, m_dialog(dialog)
@@ -59,6 +64,24 @@ ControllerGlobalSettingsWidget::ControllerGlobalSettingsWidget(QWidget* parent, 
 	m_ui.mainLayout->removeWidget(m_ui.dinputGroup);
 	m_ui.dinputGroup->deleteLater();
 	m_ui.dinputGroup = nullptr;
+#endif
+
+#ifdef __linux__
+	{
+		// Takes the row freed by the Windows-only XInput group.
+		QGroupBox* const evdev_group = new QGroupBox(tr("Evdev Source"), this);
+		QVBoxLayout* const evdev_layout = new QVBoxLayout(evdev_group);
+		QLabel* const evdev_label = new QLabel(
+			tr("The evdev source reads controllers directly from the Linux kernel, with hotplug and rumble support. "
+			   "Disable the SDL source while using it, otherwise each controller is detected twice."),
+			evdev_group);
+		evdev_label->setWordWrap(true);
+		QCheckBox* const enable_evdev = new QCheckBox(tr("Enable Evdev Input Source"), evdev_group);
+		evdev_layout->addWidget(evdev_label);
+		evdev_layout->addWidget(enable_evdev);
+		m_ui.mainLayout->addWidget(evdev_group, 1, 0);
+		ControllerSettingWidgetBinder::BindWidgetToInputProfileBool(sif, enable_evdev, "InputSources", "Evdev", false);
+	}
 #endif
 
 	if (dialog->isEditingProfile())

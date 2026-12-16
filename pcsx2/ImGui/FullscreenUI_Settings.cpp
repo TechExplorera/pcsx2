@@ -5635,6 +5635,11 @@ void FullscreenUI::DrawControllerGlobalSettings()
 		FSUI_CSTR("The DInput source provides support for legacy controllers which do not support XInput."), "InputSources", "DInput",
 		false, true, false);
 #endif
+#ifdef __linux__
+	DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_GEAR, "Enable Evdev Input Source"),
+		FSUI_CSTR("Reads controllers directly from the Linux kernel. Disable SDL while using it to avoid duplicate input."),
+		"InputSources", "Evdev", false, true, false);
+#endif
 
 	MenuHeading(FSUI_CSTR("Multitap"));
 	DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_SQUARE_PLUS, "Multitap on Console Port 1"),

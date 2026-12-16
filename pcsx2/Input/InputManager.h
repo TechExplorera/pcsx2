@@ -24,6 +24,9 @@ enum class InputSourceType : u32
 	Keyboard,
 	Pointer,
 	SDL,
+#ifdef __linux__
+	Evdev, // implemented in Rust (rust/pcsx2-rs/src/input/evdev)
+#endif
 #ifdef _WIN32
 	DInput,
 	XInput,

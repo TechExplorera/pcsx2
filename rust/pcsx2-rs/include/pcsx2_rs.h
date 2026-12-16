@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define PCSX2RS_ABI_VERSION 1u
+#define PCSX2RS_ABI_VERSION 2u
 
 uint32_t pcsx2rs_abi_version(void);
 
@@ -40,6 +40,69 @@ void pcsx2rs_pw_stream_destroy(PCSX2RsPwStream* stream);
 
 bool pcsx2rs_pw_enumerate_devices(PCSX2RsPwDeviceCallback callback, void* userdata, char* error_buf, size_t error_len);
 bool pcsx2rs_pw_is_available(void);
+
+// ---- evdev controllers (rust/pcsx2-rs/src/input/evdev) ----
+
+typedef struct PCSX2RsEvdev PCSX2RsEvdev;
+
+enum
+{
+	PCSX2RS_EVDEV_EVENT_CONNECTED = 0,
+	PCSX2RS_EVDEV_EVENT_DISCONNECTED = 1,
+	PCSX2RS_EVDEV_EVENT_BUTTON = 2, // value 0 or 1; hats are buttons at 128 + hat * 4 + dir (Up, Down, Left, Right)
+	PCSX2RS_EVDEV_EVENT_AXIS = 3, // value -1..1 (sticks) or 0..1 (analog triggers)
+};
+
+enum
+{
+	PCSX2RS_EVDEV_BINDING_BUTTON = 0,
+	PCSX2RS_EVDEV_BINDING_AXIS = 1,
+	PCSX2RS_EVDEV_BINDING_MOTOR = 2, // index 0 = large, 1 = small
+};
+
+typedef struct PCSX2RsEvdevEvent
+{
+	uint32_t kind;
+	uint32_t slot;
+	uint32_t index;
+	float value;
+} PCSX2RsEvdevEvent;
+
+typedef struct PCSX2RsEvdevDeviceInfo
+{
+	char name[128];
+	uint8_t layout; // InputLayout value
+	bool rumble;
+	uint32_t num_buttons;
+	uint32_t num_axes;
+	uint32_t num_hats;
+} PCSX2RsEvdevDeviceInfo;
+
+typedef struct PCSX2RsEvdevBinding
+{
+	uint32_t slot;
+	uint32_t kind;
+	uint32_t index;
+	uint8_t modifier; // InputModifier value
+	bool invert;
+} PCSX2RsEvdevBinding;
+
+typedef void (*PCSX2RsEvdevEventCallback)(void* userdata, const PCSX2RsEvdevEvent* event);
+// generic is a GenericInputBinding value; binding is a full string such as "Evdev-0/Button3".
+typedef void (*PCSX2RsEvdevMappingCallback)(void* userdata, uint8_t generic, const char* binding);
+
+// dir: NULL for /dev/input. Events are delivered synchronously; callbacks may call back into this API.
+PCSX2RsEvdev* pcsx2rs_evdev_create(const char* dir, PCSX2RsEvdevEventCallback callback, void* userdata);
+void pcsx2rs_evdev_destroy(PCSX2RsEvdev* evdev);
+void pcsx2rs_evdev_poll(PCSX2RsEvdev* evdev, PCSX2RsEvdevEventCallback callback, void* userdata);
+bool pcsx2rs_evdev_rescan(PCSX2RsEvdev* evdev, PCSX2RsEvdevEventCallback callback, void* userdata);
+uint32_t pcsx2rs_evdev_slots(const PCSX2RsEvdev* evdev, uint32_t* out, uint32_t max);
+bool pcsx2rs_evdev_device_info(const PCSX2RsEvdev* evdev, uint32_t slot, PCSX2RsEvdevDeviceInfo* info);
+bool pcsx2rs_evdev_generic_mapping(const PCSX2RsEvdev* evdev, uint32_t slot, PCSX2RsEvdevMappingCallback callback, void* userdata);
+bool pcsx2rs_evdev_set_rumble(PCSX2RsEvdev* evdev, uint32_t slot, float large, float small);
+bool pcsx2rs_evdev_parse_binding(const char* device, size_t device_len, const char* binding, size_t binding_len,
+	PCSX2RsEvdevBinding* out);
+bool pcsx2rs_evdev_format_binding(const PCSX2RsEvdevBinding* binding, bool display, bool keep_invert, char* buf, size_t len);
 
 #ifdef __cplusplus
 }

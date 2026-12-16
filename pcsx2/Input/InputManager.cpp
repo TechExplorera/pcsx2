@@ -707,6 +707,9 @@ static std::array<const char*, static_cast<u32>(InputSourceType::Count)> s_input
 	"Keyboard",
 	"Mouse",
 	"SDL",
+#ifdef __linux__
+	"Evdev",
+#endif
 #ifdef _WIN32
 	"DInput",
 	"XInput",
@@ -731,6 +734,12 @@ bool InputManager::GetInputSourceDefaultEnabled(InputSourceType type)
 		case InputSourceType::Pointer:
 		case InputSourceType::SDL:
 			return true;
+
+#ifdef __linux__
+		// Off by default: enabling it together with SDL reports every controller twice.
+		case InputSourceType::Evdev:
+			return false;
+#endif
 
 #ifdef _WIN32
 		case InputSourceType::DInput:
@@ -1880,6 +1889,10 @@ void InputManager::UpdateInputSourceState(SettingsInterface& si, std::unique_loc
 
 #include "Input/SDLInputSource.h"
 
+#ifdef __linux__
+#include "Input/EvdevInputSource.h"
+#endif
+
 #ifdef _WIN32
 #include "Input/DInputSource.h"
 #include "Input/XInputSource.h"
@@ -1888,6 +1901,9 @@ void InputManager::UpdateInputSourceState(SettingsInterface& si, std::unique_loc
 void InputManager::ReloadSources(SettingsInterface& si, std::unique_lock<std::mutex>& settings_lock)
 {
 	UpdateInputSourceState<SDLInputSource>(si, settings_lock, InputSourceType::SDL);
+#ifdef __linux__
+	UpdateInputSourceState<EvdevInputSource>(si, settings_lock, InputSourceType::Evdev);
+#endif
 #ifdef _WIN32
 	UpdateInputSourceState<DInputSource>(si, settings_lock, InputSourceType::DInput);
 	UpdateInputSourceState<XInputSource>(si, settings_lock, InputSourceType::XInput);
