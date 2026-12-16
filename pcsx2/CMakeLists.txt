@@ -842,6 +842,7 @@ set(pcsx2DebugToolsHeaders
 set(pcsx2HostSources
 	Host/AudioStream.cpp
 	Host/CubebAudioStream.cpp
+	Host/PipeWireAudioStream.cpp
 	Host/SDLAudioStream.cpp)
 
 set(pcsx2HostHeaders
@@ -1125,6 +1126,10 @@ if(LINUX)
 	target_link_libraries(PCSX2_FLAGS INTERFACE
 		PkgConfig::LIBUDEV
 	)
+
+	if(USE_RUST)
+		target_link_libraries(PCSX2_FLAGS INTERFACE pcsx2-rs)
+	endif()
 endif()
 
 if(WIN32)

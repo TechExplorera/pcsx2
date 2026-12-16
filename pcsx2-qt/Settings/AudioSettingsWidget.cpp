@@ -95,8 +95,8 @@ AudioSettingsWidget::AudioSettingsWidget(SettingsWindow* settings_dialog, QWidge
 	dialog()->registerWidgetHelp(
 		m_ui.audioBackend, tr("Audio Backend"), QStringLiteral("Cubeb"),
 		tr("The audio backend determines how frames produced by the emulator are submitted to the host. Cubeb provides the "
-		   "lowest latency, if you encounter issues, try the SDL backend. The null backend disables all host audio "
-		   "output."));
+		   "lowest latency, if you encounter issues, try the SDL backend. On Linux, the PipeWire backend talks to "
+		   "PipeWire directly. The null backend disables all host audio output."));
 	dialog()->registerWidgetHelp(
 		m_ui.bufferMS, tr("Buffer Size"), tr("%1 ms").arg(AudioStreamParameters::DEFAULT_BUFFER_MS),
 		tr("Determines the buffer size which the time stretcher will try to keep filled. It effectively selects the "

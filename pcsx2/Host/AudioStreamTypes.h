@@ -14,6 +14,7 @@ enum class AudioBackend : u8
 	Null,
 	Cubeb,
 	SDL,
+	PipeWire, // Linux only, implemented in Rust (rust/pcsx2-rs)
 	Count
 };
 

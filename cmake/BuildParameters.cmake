@@ -35,6 +35,10 @@ if(UNIX AND NOT APPLE)
 	option(USE_BACKTRACE "Enable libbacktrace support" ON)
 endif()
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+	option(USE_RUST "Build the Rust components in rust/ (PipeWire audio backend, ...)" ON)
+endif()
+
 if(UNIX)
 	option(USE_LINKED_FFMPEG "Links with ffmpeg instead of using dynamic loading" OFF)
 endif()

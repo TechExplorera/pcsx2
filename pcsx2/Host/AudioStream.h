@@ -147,6 +147,10 @@ private:
 	static std::unique_ptr<AudioStream> CreateSDLAudioStream(u32 sample_rate, const AudioStreamParameters& parameters,
 		bool stretch_enabled, Error* error);
 
+	static std::vector<DeviceInfo> GetPipeWireOutputDevices();
+	static std::unique_ptr<AudioStream> CreatePipeWireAudioStream(u32 sample_rate, const AudioStreamParameters& parameters,
+		const char* device_name, bool stretch_enabled, Error* error);
+
 	void AllocateBuffer();
 	void DestroyBuffer();
 

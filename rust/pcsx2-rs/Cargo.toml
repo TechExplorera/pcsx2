@@ -1,0 +1,19 @@
+[package]
+name = "pcsx2-rs"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Rust components for PCSX2 (Linux only)"
+publish = false
+
+[lib]
+name = "pcsx2_rs"
+crate-type = ["staticlib", "rlib"]
+
+[features]
+default = ["pipewire"]
+pipewire = ["dep:pipewire"]
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# v0_3_49: pw_buffer.requested + PW_KEY_TARGET_OBJECT. Minimum runtime libpipewire 0.3.49.
+pipewire = { version = "0.10", optional = true, features = ["v0_3_49"] }

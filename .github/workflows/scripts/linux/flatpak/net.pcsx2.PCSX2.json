@@ -58,6 +58,7 @@
           "-DCMAKE_MODULE_LINKER_FLAGS_INIT=-fuse-ld=lld",
           "-DCMAKE_SHARED_LINKER_FLAGS_INIT=-fuse-ld=lld",
           "-DUSE_LINKED_FFMPEG=ON",
+          "-DUSE_RUST=OFF",
           "-DDISABLE_ADVANCE_SIMD=TRUE"
         ]
       },
