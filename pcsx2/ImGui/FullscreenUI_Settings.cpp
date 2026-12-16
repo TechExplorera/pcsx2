@@ -2401,6 +2401,11 @@ void FullscreenUI::DrawInterfaceSettingsPage()
 	DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_PF_SNOOZE, "Inhibit Screensaver"),
 		FSUI_CSTR("Prevents the screen saver from activating and the host from sleeping while emulation is running."), "EmuCore",
 		"InhibitScreensaver", true);
+#ifdef __linux__
+	DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_GAUGE_HIGH, "Enable Feral GameMode"),
+		FSUI_CSTR("Asks Feral GameMode to apply its performance tweaks while emulation is running. Requires gamemode to be installed."),
+		"EmuCore", "EnableGameMode", true);
+#endif
 	DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_PAUSE, "Pause On Start"), FSUI_CSTR("Pauses the emulator when a game is started."), "UI",
 		"StartPaused", false);
 	DrawToggleSetting(bsi, FSUI_ICONSTR(ICON_FA_EYE, "Pause On Focus Loss"),

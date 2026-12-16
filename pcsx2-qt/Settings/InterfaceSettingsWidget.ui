@@ -99,6 +99,13 @@
         </property>
        </widget>
       </item>
+      <item row="5" column="0">
+       <widget class="QCheckBox" name="enableGameMode">
+        <property name="text">
+         <string>Enable Feral GameMode</string>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -414,6 +421,7 @@
   <tabstop>promptOnStateLoadSaveFailure</tabstop>
   <tabstop>preferEnglishGameList</tabstop>
   <tabstop>mouseLock</tabstop>
+  <tabstop>enableGameMode</tabstop>
   <tabstop>startFullscreen</tabstop>
   <tabstop>doubleClickTogglesFullscreen</tabstop>
   <tabstop>renderToSeparateWindow</tabstop>

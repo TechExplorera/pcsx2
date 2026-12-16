@@ -19,13 +19,18 @@ rust/
     │   ├── audio/
     │   │   ├── layout.rs   channel order for each AudioExpansionMode
     │   │   └── pipewire.rs native PipeWire playback backend
-    │   └── input/evdev/
-    │       ├── caps.rs     capabilities -> buttons/axes/hats layout (pure)
-    │       ├── binding.rs  binding strings and automatic gamepad mapping (pure)
-    │       ├── device.rs   one /dev/input/eventN node: ioctls, events, rumble
-    │       ├── manager.rs  slots, scanning, inotify hotplug
-    │       └── mod.rs      C interface
-    └── tests/pipewire_live.rs  tests against a running PipeWire daemon
+    │   ├── input/evdev/
+    │   │   ├── caps.rs     capabilities -> buttons/axes/hats layout (pure)
+    │   │   ├── binding.rs  binding strings and automatic gamepad mapping (pure)
+    │   │   ├── device.rs   one /dev/input/eventN node: ioctls, events, rumble
+    │   │   ├── manager.rs  slots, scanning, inotify hotplug
+    │   │   └── mod.rs      C interface
+    │   └── perf/
+    │       ├── gamemode.rs Feral GameMode client (dlopen, worker thread)
+    │       ├── dbus_addr.rs session bus reachability check
+    │       └── timer.rs    thread timer slack
+    ├── tests/pipewire_live.rs  tests against a running PipeWire daemon
+    └── tests/gamemode_live.rs  tests against a running gamemoded
 ```
 
 The C++ adapters are `pcsx2/Host/PipeWireAudioStream.cpp` (an `AudioStream`)
@@ -64,6 +69,12 @@ pipewire & wireplumber &
 pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=pcsx2-test-sink
     media.class=Audio/Sink object.linger=true audio.position=[FL FR] }'
 PCSX2RS_PW_LIVE_TEST=1 cargo test --test pipewire_live -- --test-threads=1
+```
+
+GameMode (needs the `gamemode` package):
+
+```sh
+dbus-run-session -- sh -c 'gamemoded & sleep 1; PCSX2RS_GAMEMODE_LIVE_TEST=1 cargo test --test gamemode_live'
 ```
 
 ## PipeWire backend
@@ -117,6 +128,33 @@ delivers `input_event` records the same way). This environment has no
 `/dev/input` or uinput, so the source is not yet verified with real
 controllers.
 
+## Runtime performance (Linux)
+
+- **Feral GameMode:** when `gamemode` is installed, PCSX2 asks it to enter
+  game mode while emulation is running and to leave it on pause or shutdown.
+  gamemoded then applies its tweaks: `performance` CPU governor, niceness,
+  I/O priority, optional GPU settings. Option: *Settings → Interface → Enable
+  Feral GameMode* (`EmuCore/EnableGameMode`, on by default). libgamemode is
+  loaded with dlopen, so it is not a build or runtime dependency. Requests run
+  on a worker thread, because each one is a blocking D-Bus call; a
+  pause/resume burst collapses into the last state.
+- **Crash guard:** libgamemode 1.8.1 aborts the process (libdbus assertion)
+  when the session bus is missing or its address is stale. Every call is
+  therefore preceded by a connect check that follows libdbus's address lookup
+  (`DBUS_SESSION_BUS_ADDRESS`, then `$XDG_RUNTIME_DIR/bus`).
+- **GS thread timer slack:** set to 1 ns. The frame limiter sleeps on that
+  thread until each present, and the default 50 µs slack lets those wakeups
+  run late. Threads the GS thread creates (software renderer workers) inherit
+  the value.
+
+Verified:
+- registration with a real gamemoded: status 2 while active, 0 after leaving;
+- no crash when the bus is missing or stale;
+- `prctl` round trip.
+
+Not measured in games. The governor tweaks also need polkit, which this
+environment does not have.
+
 ## Migration roadmap
 
 Port low-risk, well-isolated modules first. Leave the dynamic recompilers and
@@ -127,6 +165,7 @@ the GS renderer for last (or keep them in C++).
 | 1 | Build infrastructure (CMake + cargo, CI step) | done |
 | 2 | PipeWire audio output | done (tested against a headless daemon) |
 | 3 | evdev input source (hotplug, rumble) | done (not yet tried on real controllers) |
+| 3b | Runtime performance: GameMode, timer slack | done (not measured in games) |
 | 4 | Disc image readers (ISO/CSO/ZSO/CHD) | planned |
 | 5 | `common/` utilities (hashing, compression, file system) | planned |
 | 6 | SPU2 core, peripherals | planned |

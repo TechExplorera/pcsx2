@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define PCSX2RS_ABI_VERSION 2u
+#define PCSX2RS_ABI_VERSION 3u
 
 uint32_t pcsx2rs_abi_version(void);
 
@@ -103,6 +103,31 @@ bool pcsx2rs_evdev_set_rumble(PCSX2RsEvdev* evdev, uint32_t slot, float large, f
 bool pcsx2rs_evdev_parse_binding(const char* device, size_t device_len, const char* binding, size_t binding_len,
 	PCSX2RsEvdevBinding* out);
 bool pcsx2rs_evdev_format_binding(const PCSX2RsEvdevBinding* binding, bool display, bool keep_invert, char* buf, size_t len);
+
+// ---------------------------------------------------------------------------
+// Host performance (PCSX2_RUST_PERF)
+// ---------------------------------------------------------------------------
+
+enum
+{
+	PCSX2RS_GAMEMODE_ACTIVATED = 0,
+	PCSX2RS_GAMEMODE_DEACTIVATED = 1,
+	PCSX2RS_GAMEMODE_ACTIVATE_FAILED = 2,
+	PCSX2RS_GAMEMODE_DEACTIVATE_FAILED = 3,
+};
+
+// Called on the GameMode worker thread; message is empty except for failures.
+typedef void (*PCSX2RsGameModeCallback)(int event, const char* message);
+
+// Asks Feral GameMode to be entered or left. Returns immediately; the D-Bus call runs on a worker
+// thread and its result goes to callback (kept from the first successful call). Returns false, with
+// a message in err, only when libgamemode is not installed.
+bool pcsx2rs_gamemode_request(bool active, PCSX2RsGameModeCallback callback, char* err, size_t err_len);
+// Leaves game mode if needed and unloads libgamemode.
+void pcsx2rs_gamemode_shutdown(void);
+
+// Sets the calling thread's timer slack (0 = default). New threads it creates inherit the value.
+bool pcsx2rs_set_thread_timer_slack(uint64_t ns);
 
 #ifdef __cplusplus
 }

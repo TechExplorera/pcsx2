@@ -124,6 +124,12 @@ InterfaceSettingsWidget::InterfaceSettingsWidget(SettingsWindow* settings_dialog
 		m_ui.mouseLock->setEnabled(false);
 	}
 
+#ifdef __linux__
+	SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.enableGameMode, "EmuCore", "EnableGameMode", true);
+#else
+	m_ui.enableGameMode->setVisible(false);
+#endif
+
 	SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.startFullscreen, "UI", "StartFullscreen", false);
 	SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.doubleClickTogglesFullscreen, "UI", "DoubleClickTogglesFullscreen", true);
 	SettingWidgetBinder::BindWidgetToBoolSetting(sif, m_ui.hideMouseCursor, "UI", "HideMouseCursor", false);
@@ -191,6 +197,10 @@ InterfaceSettingsWidget::InterfaceSettingsWidget(SettingsWindow* settings_dialog
 	dialog()->registerWidgetHelp(
 		m_ui.inhibitScreensaver, tr("Inhibit Screensaver"), tr("Checked"),
 		tr("Prevents the screen saver from activating and the host from sleeping while emulation is running."));
+	dialog()->registerWidgetHelp(
+		m_ui.enableGameMode, tr("Enable Feral GameMode"), tr("Checked"),
+		tr("Asks Feral GameMode to apply its performance tweaks (CPU governor, process priority) while emulation is running. "
+		   "Requires gamemode to be installed; does nothing otherwise."));
 	dialog()->registerWidgetHelp(
 		m_ui.confirmShutdown, tr("Confirm Shutdown"), tr("Checked"),
 		tr("Determines whether a prompt will be displayed to confirm shutting down the virtual machine "

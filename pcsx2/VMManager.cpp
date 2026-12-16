@@ -80,6 +80,10 @@
 #include "common/Darwin/DarwinMisc.h"
 #endif
 
+#ifdef PCSX2_RUST_PERF
+#include "pcsx2_rs.h"
+#endif
+
 namespace VMManager
 {
 	static void SetDefaultLoggingSettings(SettingsInterface& si);
@@ -132,6 +136,7 @@ namespace VMManager
 	static bool HasAnyBindingsForPad(const SettingsInterface& si, u32 port);
 	static void WarnAboutUnconfiguredController();
 	static void UpdateInhibitScreensaver(bool allow);
+	static void UpdateGameMode(bool active);
 	static void AccumulateSessionPlaytime();
 	static void ResetResumeTimestamp();
 	static void SaveSessionTime(const std::string& prev_serial);
@@ -200,6 +205,7 @@ static u64 s_session_resume_timestamp = 0;
 static u64 s_session_accumulated_playtime = 0;
 
 static bool s_screensaver_inhibited = false;
+static bool s_gamemode_requested = false;
 
 static bool s_discord_presence_active = false;
 static time_t s_discord_presence_time_epoch;
@@ -295,6 +301,7 @@ void VMManager::SetState(VMState state)
 		Achievements::OnVMPaused(paused);
 
 		UpdateInhibitScreensaver(!paused && EmuConfig.InhibitScreensaver);
+		UpdateGameMode(!paused && EmuConfig.EnableGameMode);
 
 		if (paused)
 		{
@@ -1671,6 +1678,7 @@ VMBootResult VMManager::Initialize(const VMBootParameters& boot_params, Error* e
 	Host::OnVMStarted();
 	FullscreenUI::OnVMStarted();
 	UpdateInhibitScreensaver(EmuConfig.InhibitScreensaver);
+	UpdateGameMode(EmuConfig.EnableGameMode);
 
 	SetEmuThreadAffinities();
 
@@ -1781,6 +1789,7 @@ void VMManager::Shutdown(bool save_resume_state)
 	FullscreenUI::OnVMDestroyed();
 	SaveStateSelectorUI::Clear();
 	UpdateInhibitScreensaver(false);
+	UpdateGameMode(false);
 	SetEmuThreadAffinities();
 	Host::OnVMDestroyed();
 
@@ -3141,6 +3150,9 @@ void VMManager::CheckForMiscConfigChanges(const Pcsx2Config& old_config)
 	if (EmuConfig.InhibitScreensaver != old_config.InhibitScreensaver)
 		UpdateInhibitScreensaver(EmuConfig.InhibitScreensaver && VMManager::GetState() == VMState::Running);
 
+	if (EmuConfig.EnableGameMode != old_config.EnableGameMode)
+		UpdateGameMode(EmuConfig.EnableGameMode && VMManager::GetState() == VMState::Running);
+
 	if (EmuConfig.EnableDiscordPresence != old_config.EnableDiscordPresence)
 	{
 		if (EmuConfig.EnableDiscordPresence)
@@ -3526,6 +3538,48 @@ void VMManager::UpdateInhibitScreensaver(bool inhibit)
 		s_screensaver_inhibited = inhibit;
 	else if (inhibit)
 		Console.Warning("Failed to inhibit screen saver.");
+}
+
+#ifdef PCSX2_RUST_PERF
+static void GameModeCallback(int event, const char* message)
+{
+	// Runs on the GameMode worker thread; Console is thread-safe.
+	switch (event)
+	{
+		case PCSX2RS_GAMEMODE_ACTIVATED:
+			INFO_LOG("GameMode activated.");
+			break;
+		case PCSX2RS_GAMEMODE_DEACTIVATED:
+			INFO_LOG("GameMode deactivated.");
+			break;
+		case PCSX2RS_GAMEMODE_ACTIVATE_FAILED:
+			WARNING_LOG("Failed to activate GameMode: {}", message);
+			break;
+		case PCSX2RS_GAMEMODE_DEACTIVATE_FAILED:
+			WARNING_LOG("Failed to deactivate GameMode: {}", message);
+			break;
+		default:
+			break;
+	}
+}
+#endif
+
+void VMManager::UpdateGameMode(bool active)
+{
+#ifdef PCSX2_RUST_PERF
+	if (s_gamemode_requested == active)
+		return;
+
+	// Non-blocking: the D-Bus request runs on a Rust worker thread.
+	// If libgamemode is not installed, the state is still recorded so it isn't retried on every resume.
+	char err[256];
+	if (!pcsx2rs_gamemode_request(active, &GameModeCallback, err, sizeof(err)))
+		DEV_LOG("GameMode is not available: {}", err);
+	s_gamemode_requested = active;
+#else
+	(void)active;
+	(void)s_gamemode_requested;
+#endif
 }
 
 void VMManager::SaveSessionTime(const std::string& prev_serial)

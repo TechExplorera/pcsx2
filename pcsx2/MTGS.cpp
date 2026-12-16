@@ -14,6 +14,10 @@
 #include "common/StringUtil.h"
 #include "common/WrappedMemCopy.h"
 
+#ifdef PCSX2_RUST_PERF
+#include "pcsx2_rs.h"
+#endif
+
 #include <list>
 #include <mutex>
 #include <thread>
@@ -153,6 +157,14 @@ void MTGS::ThreadEntryPoint()
 	// Explicitly set rounding mode to default (nearest, FTZ off).
 	// Otherwise it appears to get inherited from the EE thread on Linux.
 	FPControlRegister::SetCurrent(FPControlRegister::GetDefault());
+
+#ifdef PCSX2_RUST_PERF
+	// The frame limiter sleeps on this thread until each present. Linux lets such sleeps end up to
+	// 50us late by default (timer slack); 1ns makes the wakeups, and so frame pacing, more precise.
+	// Needs proper testing on battery-powered hardware.
+	if (!pcsx2rs_set_thread_timer_slack(1))
+		DevCon.Warning("Failed to set GS thread timer slack.");
+#endif
 
 	for (;;)
 	{

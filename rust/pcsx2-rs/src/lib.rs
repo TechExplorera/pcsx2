@@ -10,9 +10,10 @@
 pub mod audio;
 pub mod ffi_util;
 pub mod input;
+pub mod perf;
 
 /// ABI version of the C interface. Bump whenever `pcsx2_rs.h` changes incompatibly.
-pub const ABI_VERSION: u32 = 2;
+pub const ABI_VERSION: u32 = 3;
 
 /// Returns the ABI version, so the C++ side can verify it links against a matching crate.
 #[no_mangle]
