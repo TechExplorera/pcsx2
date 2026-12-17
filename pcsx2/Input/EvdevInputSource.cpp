@@ -9,6 +9,8 @@
 
 #include "common/Console.h"
 
+#include "fmt/format.h"
+
 #ifdef PCSX2_RUST_EVDEV
 
 #include "pcsx2_rs.h"
