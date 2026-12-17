@@ -7,6 +7,7 @@
 #include "CDVD/FlatFileReader.h"
 #include "CDVD/GzippedFileReader.h"
 #ifdef PCSX2_RUST_DISC
+#include "CDVD/RustChdFileReader.h"
 #include "CDVD/RustCsoFileReader.h"
 #endif
 #include "CDVD/IsoFileFormats.h"
@@ -45,7 +46,15 @@ static std::unique_ptr<ThreadedFileReader> GetFileReader(const std::string& path
 	const std::string_view extension = Path::GetExtension(path);
 
 	if (StringUtil::compareNoCase(extension, "chd"))
+	{
+#ifdef PCSX2_RUST_DISC
+		// Same parent lookup and TOC sizing as ChdFileReader. Needs proper testing with real dumps;
+		// PCSX2_RUST_CHD=0 switches back to libchdr.
+		if (RustChdFileReader::IsEnabled())
+			return std::make_unique<RustChdFileReader>();
+#endif
 		return std::make_unique<ChdFileReader>();
+	}
 
 	if (StringUtil::compareNoCase(extension, "cso") || StringUtil::compareNoCase(extension, "zso"))
 	{

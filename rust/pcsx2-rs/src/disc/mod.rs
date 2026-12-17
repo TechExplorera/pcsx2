@@ -3,6 +3,7 @@
 
 //! Disc image readers.
 
+pub mod chd;
 pub mod cso;
 pub mod lz4;
 
@@ -10,6 +11,7 @@ use std::ffi::{c_char, c_void, CStr, OsStr};
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
+use self::chd::ChdReader;
 use crate::ffi_util::write_c_string;
 use cso::CsoReader;
 
@@ -120,6 +122,152 @@ pub unsafe extern "C" fn pcsx2rs_cso_precache(
     err_len: usize,
 ) -> bool {
     let Some(c) = cso.as_mut() else { return false };
+    let result =
+        c.0.precache(|done, total| progress.is_none_or(|cb| cb(userdata, done, total)));
+    match result {
+        Ok(()) => true,
+        Err(e) => {
+            write_c_string(err, err_len, &e.to_string());
+            false
+        }
+    }
+}
+
+/// Opaque CHD handle for C.
+pub struct PCSX2RsChd(ChdReader);
+
+/// Opens a CHD image, finding parent CHDs in the same directory. Returns null
+/// with a message in `err` on failure.
+///
+/// # Safety
+/// `path` must be a NUL-terminated string; `err` null or valid for `err_len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_open(
+    path: *const c_char,
+    err: *mut c_char,
+    err_len: usize,
+) -> *mut PCSX2RsChd {
+    if path.is_null() {
+        write_c_string(err, err_len, "No path given.");
+        return std::ptr::null_mut();
+    }
+    let path = Path::new(OsStr::from_bytes(CStr::from_ptr(path).to_bytes()));
+    match ChdReader::open(path) {
+        Ok(r) => Box::into_raw(Box::new(PCSX2RsChd(r))),
+        Err(e) => {
+            write_c_string(err, err_len, &e.to_string());
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// # Safety
+/// `chd` must be null or a handle from `pcsx2rs_chd_open`, not used afterwards.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_close(chd: *mut PCSX2RsChd) {
+    if !chd.is_null() {
+        drop(Box::from_raw(chd));
+    }
+}
+
+/// Bytes per hunk (the unit `pcsx2rs_chd_read_hunk` reads).
+///
+/// # Safety
+/// `chd` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_hunk_bytes(chd: *const PCSX2RsChd) -> u32 {
+    chd.as_ref().map_or(0, |c| c.0.hunk_bytes())
+}
+
+/// Bytes per sector as stored (2448 for CD images, 2048 for DVD images).
+///
+/// # Safety
+/// `chd` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_unit_bytes(chd: *const PCSX2RsChd) -> u32 {
+    chd.as_ref().map_or(0, |c| c.0.unit_bytes())
+}
+
+/// Image size in bytes. From the CD track metadata when present, otherwise
+/// from the header (see `pcsx2rs_chd_toc_valid`).
+///
+/// # Safety
+/// `chd` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_total_bytes(chd: *const PCSX2RsChd) -> u64 {
+    chd.as_ref().map_or(0, |c| c.0.total_bytes())
+}
+
+/// Whether the size came from CD track metadata.
+///
+/// # Safety
+/// `chd` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_toc_valid(chd: *const PCSX2RsChd) -> bool {
+    chd.as_ref().is_some_and(|c| c.0.toc_valid())
+}
+
+/// Number of parent CHDs that were opened.
+///
+/// # Safety
+/// `chd` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_parent_count(chd: *const PCSX2RsChd) -> u32 {
+    chd.as_ref().map_or(0, |c| c.0.parent_count() as u32)
+}
+
+/// Combined size of the file and its parents (what precaching needs).
+///
+/// # Safety
+/// `chd` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_file_size(chd: *const PCSX2RsChd) -> u64 {
+    chd.as_ref().map_or(0, |c| c.0.file_size())
+}
+
+/// Decompresses hunk `hunk` into `dst` (at least hunk_bytes long). Returns
+/// hunk_bytes, or -1 with a message in `err`.
+///
+/// # Safety
+/// `chd` must be a valid handle, `dst` valid for `dst_len` bytes, `err` null
+/// or valid for `err_len` bytes. Not thread-safe per handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_read_hunk(
+    chd: *mut PCSX2RsChd,
+    hunk: u32,
+    dst: *mut c_void,
+    dst_len: usize,
+    err: *mut c_char,
+    err_len: usize,
+) -> i32 {
+    let Some(c) = chd.as_mut() else { return -1 };
+    if dst.is_null() {
+        write_c_string(err, err_len, "No destination buffer.");
+        return -1;
+    }
+    let dst = std::slice::from_raw_parts_mut(dst.cast::<u8>(), dst_len);
+    match c.0.read_hunk(hunk, dst) {
+        Ok(n) => i32::try_from(n).unwrap_or(-1),
+        Err(e) => {
+            write_c_string(err, err_len, &e.to_string());
+            -1
+        }
+    }
+}
+
+/// Loads the file and its parents into memory.
+///
+/// # Safety
+/// `chd` must be a valid handle; `err` null or valid for `err_len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_chd_precache(
+    chd: *mut PCSX2RsChd,
+    progress: Option<ProgressCallback>,
+    userdata: *mut c_void,
+    err: *mut c_char,
+    err_len: usize,
+) -> bool {
+    let Some(c) = chd.as_mut() else { return false };
     let result =
         c.0.precache(|done, total| progress.is_none_or(|cb| cb(userdata, done, total)));
     match result {

@@ -2,8 +2,8 @@
 name = "pcsx2-rs"
 version = "0.1.0"
 edition = "2021"
-# as_chunks (1.88).
-rust-version = "1.88"
+# 1.89: the chd crate's zstd decoder (zrip).
+rust-version = "1.89"
 license = "GPL-3.0-or-later"
 description = "Rust components for PCSX2 (Linux only)"
 publish = false
@@ -22,6 +22,9 @@ libc = "0.2"
 pipewire = { version = "0.10", optional = true, features = ["v0_3_49"] }
 # Pure-Rust raw deflate for CSO frames.
 miniz_oxide = "0.8"
+# Pure-Rust CHD reader (zlib, LZMA, Huffman, FLAC, zstd and the CD codecs).
+# Default features match PCSX2's libchdr build (WANT_RAW_DATA_SECTOR, WANT_SUBCODE).
+chd = "0.4"
 
 [dev-dependencies]
 # Independent LZ4 encoder to test the decoder and build ZSO test images.

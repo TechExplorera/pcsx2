@@ -17,6 +17,7 @@ rust/
     │   ├── lib.rs          ABI version
     │   ├── ffi_util.rs     helpers for C strings and error buffers
     │   ├── disc/
+    │   │   ├── chd.rs      CHD reader (chd crate), parent lookup, TOC sizing
     │   │   ├── cso.rs      CSO v1/v2 and ZSO reader (index validation, bounded reads)
     │   │   ├── lz4.rs      LZ4 block decoder with partial-decode semantics
     │   │   └── mod.rs      C interface
@@ -33,17 +34,19 @@ rust/
     │       ├── gamemode.rs Feral GameMode client (dlopen, worker thread)
     │       ├── dbus_addr.rs session bus reachability check
     │       └── timer.rs    thread timer slack
+    ├── tests/data/chd/     small CHD fixtures made by chdman from synthetic data (make.sh)
     ├── tests/pipewire_live.rs  tests against a running PipeWire daemon
     └── tests/gamemode_live.rs  tests against a running gamemoded
 ```
 
 The C++ adapters are `pcsx2/Host/PipeWireAudioStream.cpp` (an `AudioStream`),
 `pcsx2/Input/EvdevInputSource.cpp` (an `InputSource`) and
-`pcsx2/CDVD/RustCsoFileReader.cpp` (a `ThreadedFileReader`).
+`pcsx2/CDVD/RustCsoFileReader.cpp` and `pcsx2/CDVD/RustChdFileReader.cpp`
+(`ThreadedFileReader`s).
 
 ## Building
 
-Requirements: Rust stable (cargo) and `libpipewire-0.3-dev` 0.3.49 or newer.
+Requirements: Rust 1.89 or newer (cargo) and `libpipewire-0.3-dev` 0.3.49 or newer.
 On Debian/Ubuntu the bindings also need `libclang-dev`.
 
 CMake builds the crate on its own. On Linux, `USE_RUST` defaults to `ON`:
@@ -134,6 +137,48 @@ delivers `input_event` records the same way). This environment has no
 `/dev/input` or uinput, so the source is not yet verified with real
 controllers.
 
+## CHD disc images
+
+`.chd` files open with `RustChdFileReader`, on top of the pure-Rust
+[`chd`](https://crates.io/crates/chd) crate (BSD-3-Clause; zlib, LZMA,
+Huffman, FLAC, zstd and the CD codecs; same `WANT_RAW_DATA_SECTOR` and
+`WANT_SUBCODE` behaviour as PCSX2's libchdr build). Set `PCSX2_RUST_CHD=0` in
+the environment to go back to the libchdr reader (`ChdFileReader`).
+
+Same behaviour as `ChdFileReader`:
+- parent CHDs are searched in the same directory (`*.chd`, any case, up to 32
+  levels) and matched by MD5/SHA-1 as `IsHeaderParentCHD()` does;
+- the image size comes from the CD track metadata (`CHT2`, else `CHTR`),
+  track 1 only, because the header size is padded per track; DVD images have
+  no track metadata and use the header size;
+- precaching loads the file and all its parents into memory.
+
+Differences:
+- a parent whose hunk size differs from the child's is skipped (both
+  libraries index parent hunks with the child's hunk size, so such a parent
+  would read wrong data); a candidate that fails to open no longer ends the
+  search;
+- the parent search reads the directory every time instead of keeping
+  libchdr's header cache;
+- a panic in the decoders on a corrupt image (the `chd` crate panics on some
+  bad CD hunks) becomes a read error instead of a crash. This is why the
+  library is built with `panic = "unwind"`; `extern "C"` functions still abort
+  rather than unwind into C++.
+
+Verified:
+- unit tests over chdman 0.264 fixtures: DVD (lzma/zlib/huff/flac, zlib,
+  zstd, uncompressed, 8 KiB hunks), a child CHD with its parent, CD
+  (cdlz/cdzl/cdfl, cdzs) with one and two tracks, precache and cancel, and
+  byte flips and truncations of the fixtures (no panic escapes);
+- the real `ThreadedFileReader` read loop (sync, async, seeks, precache) over
+  both `RustChdFileReader` and libchdr's `ChdFileReader` under ASan/UBSan, on
+  the fixtures and on larger generated images: identical to the source
+  ISO/BIN data, same block counts.
+
+Speed on generated data (hunk decode, this container, libchdr built `-O2`):
+1.9x libchdr for LZMA DVD and CD images, 3x for zlib, 5-9x for zstd. Not yet
+tried with real game dumps.
+
 ## CSO/ZSO disc images
 
 `.cso` and `.zso` files open with `RustCsoFileReader`. The C++
@@ -210,7 +255,8 @@ the GS renderer for last (or keep them in C++).
 | 3 | evdev input source (hotplug, rumble) | done (not yet tried on real controllers) |
 | 3b | Runtime performance: GameMode, timer slack | done (not measured in games) |
 | 4 | Disc image readers: CSO/ZSO | done (not yet tried with real dumps) |
-| 4b | Disc image readers: CHD, gzip | planned |
+| 4b | Disc image readers: CHD | done (not yet tried with real dumps) |
+| 4c | Disc image readers: gzip | planned |
 | 5 | `common/` utilities (hashing, compression, file system) | planned |
 | 6 | SPU2 core, peripherals | planned |
 | – | EE/IOP/VU recompilers, GS | evaluate later |
@@ -220,5 +266,6 @@ Rules for every step:
 - Keep the C++ implementation until the Rust one is verified. Add a backend or
   feature flag rather than replacing code in place.
 - Every exported symbol starts with `pcsx2rs_`, is declared in `pcsx2_rs.h`,
-  and does not unwind across the FFI boundary (`panic = "abort"`).
+  and does not unwind across the FFI boundary (`extern "C"` aborts on unwind;
+  catch panics inside where a module must survive bad input).
 - Bump `ABI_VERSION` and `PCSX2RS_ABI_VERSION` together on incompatible changes.

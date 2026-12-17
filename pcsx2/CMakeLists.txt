@@ -913,6 +913,7 @@ endif()
 set(pcsx2LinuxSources
 	CDVD/Linux/DriveUtility.cpp
 	CDVD/Linux/IOCtlSrc.cpp
+	CDVD/RustChdFileReader.cpp
 	CDVD/RustCsoFileReader.cpp
 	Input/EvdevInputSource.cpp
 	)
@@ -929,6 +930,7 @@ set(pcsx2FreeBSDSources
 
 # Linux headers
 set(pcsx2LinuxHeaders
+	CDVD/RustChdFileReader.h
 	CDVD/RustCsoFileReader.h
 	Input/EvdevInputSource.h
 	)

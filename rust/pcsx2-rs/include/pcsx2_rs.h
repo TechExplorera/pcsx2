@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define PCSX2RS_ABI_VERSION 4u
+#define PCSX2RS_ABI_VERSION 5u
 
 uint32_t pcsx2rs_abi_version(void);
 
@@ -150,6 +150,28 @@ int32_t pcsx2rs_cso_read_frame(PCSX2RsCso* cso, uint32_t frame, void* dst, size_
 typedef bool (*PCSX2RsProgressCallback)(void* userdata, uint64_t done, uint64_t total);
 // Loads the whole compressed file into memory; afterwards reads never touch the disk.
 bool pcsx2rs_cso_precache(PCSX2RsCso* cso, PCSX2RsProgressCallback progress, void* userdata, char* err, size_t err_len);
+
+// CHD reader (parents are looked up in the same directory). A handle is not thread-safe.
+typedef struct PCSX2RsChd PCSX2RsChd;
+
+// Returns NULL with a message in err on failure.
+PCSX2RsChd* pcsx2rs_chd_open(const char* path, char* err, size_t err_len);
+void pcsx2rs_chd_close(PCSX2RsChd* chd);
+// Bytes per hunk, the unit pcsx2rs_chd_read_hunk reads.
+uint32_t pcsx2rs_chd_hunk_bytes(const PCSX2RsChd* chd);
+// Bytes per sector as stored: 2448 for CD images, 2048 for DVD images.
+uint32_t pcsx2rs_chd_unit_bytes(const PCSX2RsChd* chd);
+// Image size: track 1 frames from the CD metadata, else the header's unit count.
+uint64_t pcsx2rs_chd_total_bytes(const PCSX2RsChd* chd);
+// Whether pcsx2rs_chd_total_bytes came from CD track metadata.
+bool pcsx2rs_chd_toc_valid(const PCSX2RsChd* chd);
+uint32_t pcsx2rs_chd_parent_count(const PCSX2RsChd* chd);
+// Size of the file plus its parents (memory needed to precache).
+uint64_t pcsx2rs_chd_file_size(const PCSX2RsChd* chd);
+// Decompresses one hunk into dst (at least hunk_bytes). Returns hunk_bytes, or -1.
+int32_t pcsx2rs_chd_read_hunk(PCSX2RsChd* chd, uint32_t hunk, void* dst, size_t dst_len, char* err, size_t err_len);
+// Loads the file and its parents into memory.
+bool pcsx2rs_chd_precache(PCSX2RsChd* chd, PCSX2RsProgressCallback progress, void* userdata, char* err, size_t err_len);
 
 #ifdef __cplusplus
 }
