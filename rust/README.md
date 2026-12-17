@@ -16,6 +16,10 @@ rust/
     ├── src/
     │   ├── lib.rs          ABI version
     │   ├── ffi_util.rs     helpers for C strings and error buffers
+    │   ├── disc/
+    │   │   ├── cso.rs      CSO v1/v2 and ZSO reader (index validation, bounded reads)
+    │   │   ├── lz4.rs      LZ4 block decoder with partial-decode semantics
+    │   │   └── mod.rs      C interface
     │   ├── audio/
     │   │   ├── layout.rs   channel order for each AudioExpansionMode
     │   │   └── pipewire.rs native PipeWire playback backend
@@ -33,8 +37,9 @@ rust/
     └── tests/gamemode_live.rs  tests against a running gamemoded
 ```
 
-The C++ adapters are `pcsx2/Host/PipeWireAudioStream.cpp` (an `AudioStream`)
-and `pcsx2/Input/EvdevInputSource.cpp` (an `InputSource`).
+The C++ adapters are `pcsx2/Host/PipeWireAudioStream.cpp` (an `AudioStream`),
+`pcsx2/Input/EvdevInputSource.cpp` (an `InputSource`) and
+`pcsx2/CDVD/RustCsoFileReader.cpp` (a `ThreadedFileReader`).
 
 ## Building
 
@@ -51,7 +56,8 @@ ninja -C build
 `cmake/Pcsx2Rust.cmake` runs `cargo build --locked` into `build/rust-target/`.
 It uses the release profile, or the debug profile for `CMAKE_BUILD_TYPE=Debug`.
 It then links `libpcsx2_rs.a` into the `PCSX2` core library and defines
-`PCSX2_RUST`, `PCSX2_RUST_PIPEWIRE` and `PCSX2_RUST_EVDEV`. The Flatpak builds with `USE_RUST=OFF`,
+`PCSX2_RUST`, `PCSX2_RUST_PIPEWIRE`, `PCSX2_RUST_EVDEV`, `PCSX2_RUST_PERF` and
+`PCSX2_RUST_DISC`. The Flatpak builds with `USE_RUST=OFF`,
 because the Flatpak sandbox has no cargo or network access.
 
 ## Testing
@@ -128,6 +134,43 @@ delivers `input_event` records the same way). This environment has no
 `/dev/input` or uinput, so the source is not yet verified with real
 controllers.
 
+## CSO/ZSO disc images
+
+`.cso` and `.zso` files open with `RustCsoFileReader`. The C++
+`ThreadedFileReader` still provides the read thread, readahead and
+precaching. Compared with the C++ `CsoFileReader` it replaces:
+
+- **Safety:** the whole index is validated on open (monotonic, fits in the
+  file, data after the index), and every frame read is bounded by the frame
+  size. Under AddressSanitizer, the C++ reader overflows its 256 KiB read
+  buffer on a crafted file (`CsoFileReader.cpp:276`, 264192-byte write);
+  the Rust reader rejects that file on open.
+- **CSO v2** (maxcso `--format=cso2`, mixed deflate/LZ4 frames) is supported;
+  C++ refused anything newer than v1.
+- **Dependencies:** pure Rust. Deflate comes from `miniz_oxide`; LZ4 from the
+  in-tree decoder, which keeps `LZ4_decompress_safe_partial` semantics so
+  alignment padding after a block is ignored.
+
+Verified:
+- round trips of CSO v1/v2 and ZSO across frame sizes, index shifts and
+  short final frames;
+- byte-identical output to the C++ reader (system zlib/liblz4) on generated
+  v1 and ZSO images;
+- the real `ThreadedFileReader` read loop (sync, async, seeks, precache) over
+  both readers under ASan/UBSan.
+
+Speed: on generated data, deflate is 0.66x the C++ speed with 2 KiB frames
+and 1.23x with 16 KiB frames. LZ4 is faster than liblz4 on this very
+repetitive data, so that figure says little about real images. Even the
+slowest case (~870 MB/s) is far above what emulation reads (a PS2 DVD drive
+delivers about 5 MB/s). Not yet tried with real game dumps.
+
+Regenerate the cross-check images:
+
+```sh
+PCSX2RS_CSO_DUMP_DIR=/some/dir cargo test dump_images -- --ignored
+```
+
 ## Runtime performance (Linux)
 
 - **Feral GameMode:** when `gamemode` is installed, PCSX2 asks it to enter
@@ -166,7 +209,8 @@ the GS renderer for last (or keep them in C++).
 | 2 | PipeWire audio output | done (tested against a headless daemon) |
 | 3 | evdev input source (hotplug, rumble) | done (not yet tried on real controllers) |
 | 3b | Runtime performance: GameMode, timer slack | done (not measured in games) |
-| 4 | Disc image readers (ISO/CSO/ZSO/CHD) | planned |
+| 4 | Disc image readers: CSO/ZSO | done (not yet tried with real dumps) |
+| 4b | Disc image readers: CHD, gzip | planned |
 | 5 | `common/` utilities (hashing, compression, file system) | planned |
 | 6 | SPU2 core, peripherals | planned |
 | – | EE/IOP/VU recompilers, GS | evaluate later |

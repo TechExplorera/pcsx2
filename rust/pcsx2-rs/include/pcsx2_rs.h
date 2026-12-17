@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define PCSX2RS_ABI_VERSION 3u
+#define PCSX2RS_ABI_VERSION 4u
 
 uint32_t pcsx2rs_abi_version(void);
 
@@ -128,6 +128,28 @@ void pcsx2rs_gamemode_shutdown(void);
 
 // Sets the calling thread's timer slack (0 = default). New threads it creates inherit the value.
 bool pcsx2rs_set_thread_timer_slack(uint64_t ns);
+
+// ---------------------------------------------------------------------------
+// Disc images (PCSX2_RUST_DISC)
+// ---------------------------------------------------------------------------
+
+// CSO v1/v2 and ZSO reader. A handle is not thread-safe; serialize calls on it.
+typedef struct PCSX2RsCso PCSX2RsCso;
+
+// Returns NULL with a message in err on failure.
+PCSX2RsCso* pcsx2rs_cso_open(const char* path, char* err, size_t err_len);
+void pcsx2rs_cso_close(PCSX2RsCso* cso);
+uint32_t pcsx2rs_cso_frame_size(const PCSX2RsCso* cso);
+// Uncompressed image size.
+uint64_t pcsx2rs_cso_total_bytes(const PCSX2RsCso* cso);
+// Compressed file size (memory needed to precache).
+uint64_t pcsx2rs_cso_file_size(const PCSX2RsCso* cso);
+// Reads one frame into dst (at least frame_size bytes). Returns the number of valid bytes, or -1.
+int32_t pcsx2rs_cso_read_frame(PCSX2RsCso* cso, uint32_t frame, void* dst, size_t dst_len, char* err, size_t err_len);
+// Return false to cancel.
+typedef bool (*PCSX2RsProgressCallback)(void* userdata, uint64_t done, uint64_t total);
+// Loads the whole compressed file into memory; afterwards reads never touch the disk.
+bool pcsx2rs_cso_precache(PCSX2RsCso* cso, PCSX2RsProgressCallback progress, void* userdata, char* err, size_t err_len);
 
 #ifdef __cplusplus
 }

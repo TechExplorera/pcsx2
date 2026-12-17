@@ -6,6 +6,9 @@
 #include "CDVD/CsoFileReader.h"
 #include "CDVD/FlatFileReader.h"
 #include "CDVD/GzippedFileReader.h"
+#ifdef PCSX2_RUST_DISC
+#include "CDVD/RustCsoFileReader.h"
+#endif
 #include "CDVD/IsoFileFormats.h"
 #include "Config.h"
 #include "Host.h"
@@ -45,7 +48,14 @@ static std::unique_ptr<ThreadedFileReader> GetFileReader(const std::string& path
 		return std::make_unique<ChdFileReader>();
 
 	if (StringUtil::compareNoCase(extension, "cso") || StringUtil::compareNoCase(extension, "zso"))
+	{
+#ifdef PCSX2_RUST_DISC
+		// Validates the index on open and also reads CSO v2. Needs proper testing with a wide set of dumps.
+		return std::make_unique<RustCsoFileReader>();
+#else
 		return std::make_unique<CsoFileReader>();
+#endif
+	}
 
 	if (StringUtil::compareNoCase(extension, "gz"))
 		return std::make_unique<GzippedFileReader>();

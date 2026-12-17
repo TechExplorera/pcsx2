@@ -8,12 +8,14 @@
 //! `include/pcsx2_rs.h`. Keep both in sync.
 
 pub mod audio;
+#[cfg(target_os = "linux")]
+pub mod disc;
 pub mod ffi_util;
 pub mod input;
 pub mod perf;
 
 /// ABI version of the C interface. Bump whenever `pcsx2_rs.h` changes incompatibly.
-pub const ABI_VERSION: u32 = 3;
+pub const ABI_VERSION: u32 = 4;
 
 /// Returns the ABI version, so the C++ side can verify it links against a matching crate.
 #[no_mangle]

@@ -18,3 +18,9 @@ pipewire = ["dep:pipewire"]
 libc = "0.2"
 # v0_3_49: pw_buffer.requested + PW_KEY_TARGET_OBJECT. Minimum runtime libpipewire 0.3.49.
 pipewire = { version = "0.10", optional = true, features = ["v0_3_49"] }
+# Pure-Rust raw deflate for CSO frames.
+miniz_oxide = "0.8"
+
+[dev-dependencies]
+# Independent LZ4 encoder to test the decoder and build ZSO test images.
+lz4_flex = { version = "0.11", default-features = false, features = ["std"] }
