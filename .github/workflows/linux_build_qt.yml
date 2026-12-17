@@ -133,8 +133,9 @@ jobs:
       - name: Test Rust components
         working-directory: rust
         run: |
-          rustup toolchain install stable --profile minimal --component clippy
-          rustup default stable
+          # Pinned so new clippy lints on stable can't break the build unannounced; bump deliberately.
+          rustup toolchain install 1.100.1 --profile minimal --component clippy
+          rustup default 1.100.1
           rustc --version
           cargo test --locked
           cargo clippy --all-targets --locked -- -D warnings

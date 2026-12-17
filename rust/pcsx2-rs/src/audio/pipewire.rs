@@ -95,8 +95,13 @@ impl ProcessState {
                 let samples = frames * self.channels;
                 // SAFETY: scratch is large enough for `frames` frames.
                 unsafe { (self.callback)(self.userdata, self.scratch.as_mut_ptr(), frames as u32) };
-                for (dst, src) in bytes.chunks_exact_mut(4).zip(&self.scratch[..samples]) {
-                    dst.copy_from_slice(&src.to_ne_bytes());
+                for (dst, src) in bytes
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(&self.scratch[..samples])
+                {
+                    *dst = src.to_ne_bytes();
                 }
             }
         }

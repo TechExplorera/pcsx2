@@ -2,6 +2,8 @@
 name = "pcsx2-rs"
 version = "0.1.0"
 edition = "2021"
+# as_chunks (1.88).
+rust-version = "1.88"
 license = "GPL-3.0-or-later"
 description = "Rust components for PCSX2 (Linux only)"
 publish = false
