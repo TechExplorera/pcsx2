@@ -6,6 +6,7 @@
 pub mod chd;
 pub mod cso;
 pub mod flat;
+pub mod gz;
 pub mod lz4;
 
 use std::ffi::{c_char, c_void, CStr, OsStr};
@@ -16,6 +17,7 @@ use self::chd::ChdReader;
 use crate::ffi_util::write_c_string;
 use cso::CsoReader;
 use flat::FlatReader;
+use gz::{GzReader, IndexSource};
 
 /// Opaque handle for C.
 pub struct PCSX2RsCso(CsoReader);
@@ -380,6 +382,118 @@ pub unsafe extern "C" fn pcsx2rs_flat_precache(
     }
 }
 
+/// Opaque handle for gzip images.
+pub struct PCSX2RsGz(GzReader);
+
+/// `*source` after `pcsx2rs_gz_open`.
+pub const GZ_INDEX_LOADED: i32 = 0;
+pub const GZ_INDEX_BUILT: i32 = 1;
+pub const GZ_INDEX_BUILT_NOT_SAVED: i32 = 2;
+
+/// Opens a gzip image. Loads the access index from `index_path` when it is
+/// valid and not older than the image; otherwise builds it (inflating the
+/// whole file, reported through `progress`) and saves it there. `index_path`
+/// may be null to never touch the disk. Returns null with a message in `err`
+/// on failure.
+///
+/// # Safety
+/// `path` and `index_path` (if not null) must be NUL-terminated strings,
+/// `source` null or valid, `err` null or valid for `err_len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_gz_open(
+    path: *const c_char,
+    index_path: *const c_char,
+    progress: Option<ProgressCallback>,
+    userdata: *mut c_void,
+    source: *mut i32,
+    err: *mut c_char,
+    err_len: usize,
+) -> *mut PCSX2RsGz {
+    if path.is_null() {
+        write_c_string(err, err_len, "No path given.");
+        return std::ptr::null_mut();
+    }
+    let path = Path::new(OsStr::from_bytes(CStr::from_ptr(path).to_bytes()));
+    let index_path = (!index_path.is_null())
+        .then(|| Path::new(OsStr::from_bytes(CStr::from_ptr(index_path).to_bytes())));
+    let result = GzReader::open(path, index_path, |done, total| {
+        progress.is_none_or(|cb| cb(userdata, done, total))
+    });
+    match result {
+        Ok((r, src)) => {
+            if let Some(s) = source.as_mut() {
+                *s = match src {
+                    IndexSource::Loaded => GZ_INDEX_LOADED,
+                    IndexSource::Built => GZ_INDEX_BUILT,
+                    IndexSource::BuiltNotSaved => GZ_INDEX_BUILT_NOT_SAVED,
+                };
+            }
+            Box::into_raw(Box::new(PCSX2RsGz(r)))
+        }
+        Err(e) => {
+            write_c_string(err, err_len, &e.to_string());
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// # Safety
+/// `gz` must be null or a handle from `pcsx2rs_gz_open`, not used afterwards.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_gz_close(gz: *mut PCSX2RsGz) {
+    if !gz.is_null() {
+        drop(Box::from_raw(gz));
+    }
+}
+
+/// Uncompressed size in bytes.
+///
+/// # Safety
+/// `gz` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_gz_size(gz: *const PCSX2RsGz) -> u64 {
+    gz.as_ref().map_or(0, |g| g.0.uncompressed_size())
+}
+
+/// Distance between access points; a good read size.
+///
+/// # Safety
+/// `gz` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_gz_span(gz: *const PCSX2RsGz) -> u32 {
+    gz.as_ref().map_or(0, |g| g.0.span())
+}
+
+/// Reads up to `len` bytes at `offset`. Returns the number read (short only
+/// at the end of the data), or -1 with a message in `err`.
+///
+/// # Safety
+/// `gz` must be a valid handle, `dst` valid for `len` bytes (len <= INT32_MAX),
+/// `err` null or valid for `err_len` bytes. Not thread-safe per handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_gz_read(
+    gz: *mut PCSX2RsGz,
+    offset: u64,
+    dst: *mut c_void,
+    len: usize,
+    err: *mut c_char,
+    err_len: usize,
+) -> i32 {
+    let Some(g) = gz.as_mut() else { return -1 };
+    if dst.is_null() || len > i32::MAX as usize {
+        write_c_string(err, err_len, "Bad destination buffer.");
+        return -1;
+    }
+    let dst = std::slice::from_raw_parts_mut(dst.cast::<u8>(), len);
+    match g.0.read(offset, dst) {
+        Ok(n) => n as i32,
+        Err(e) => {
+            write_c_string(err, err_len, &e.to_string());
+            -1
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::cso::writer::{build, Choice};
@@ -394,6 +508,21 @@ mod tests {
             "#define PCSX2RS_FLAT_CHUNK_SIZE {}u",
             flat::CHUNK_SIZE
         )));
+    }
+
+    #[test]
+    fn gz_constants_match_header() {
+        let h = include_str!("../../include/pcsx2_rs.h");
+        for (name, v) in [
+            ("LOADED", GZ_INDEX_LOADED),
+            ("BUILT", GZ_INDEX_BUILT),
+            ("BUILT_NOT_SAVED", GZ_INDEX_BUILT_NOT_SAVED),
+        ] {
+            assert!(
+                h.contains(&format!("#define PCSX2RS_GZ_INDEX_{name} {v}\n")),
+                "{name}"
+            );
+        }
     }
 
     #[test]

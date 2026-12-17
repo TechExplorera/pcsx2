@@ -23,6 +23,9 @@ public:
 
 	u32 GetBlockCount() const override;
 
+	/// Index file for an image, from the GzipIsoIndexTemplate setting. Empty with an error if the template is bad.
+	static std::string GetIndexFileName(const std::string& isoname, Error* error);
+
 private:
 	static constexpr int GZFILE_SPAN_DEFAULT = (1048576 * 4); /* distance between direct access points when creating a new index */
 	static constexpr int GZFILE_READ_CHUNK_SIZE = (256 * 1024); /* zlib extraction chunks size (at 0-based boundaries) */

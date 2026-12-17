@@ -22,6 +22,7 @@ rust/
     │   ├── disc/
     │   │   ├── chd.rs      CHD reader (chd crate), parent lookup, TOC sizing
     │   │   ├── flat.rs     uncompressed images (ISO/BIN/IMG) with pread
+    │   │   ├── gz.rs       gzip images: zran access-point index (PCSX2 index file format)
     │   │   ├── cso.rs      CSO v1/v2 and ZSO reader (index validation, bounded reads)
     │   │   ├── lz4.rs      LZ4 block decoder with partial-decode semantics
     │   │   └── mod.rs      C interface
@@ -45,8 +46,9 @@ rust/
 
 The C++ adapters are `pcsx2/Host/PipeWireAudioStream.cpp` (an `AudioStream`),
 `pcsx2/Input/EvdevInputSource.cpp` (an `InputSource`) and
-`pcsx2/CDVD/RustFlatFileReader.cpp`, `pcsx2/CDVD/RustCsoFileReader.cpp` and
-`pcsx2/CDVD/RustChdFileReader.cpp` (`ThreadedFileReader`s).
+`pcsx2/CDVD/RustFlatFileReader.cpp`, `pcsx2/CDVD/RustCsoFileReader.cpp`,
+`pcsx2/CDVD/RustChdFileReader.cpp` and `pcsx2/CDVD/RustGzFileReader.cpp`
+(`ThreadedFileReader`s).
 
 ## Building
 
@@ -155,7 +157,39 @@ that shrinks while open) and the real `ThreadedFileReader` read loop over
 both readers under ASan/UBSan, identical to the source bytes. Speed is the
 same as the C++ reader within noise (1 GiB from the page cache, sequential
 plus 20000 random sector reads: 680-770 MB/s for both); cold reads from a
-real disk were not measured. Not yet tried with real game dumps.
+real disk were not measured. The user has run their `.iso` games with it.
+
+## gzip disc images
+
+`.gz` files open with `RustGzFileReader`. Like `GzippedFileReader`, it scans
+the whole image once to build an index of access points every 4 MiB (Mark
+Adler's zran method), saves it next to the image (setting
+`EmuCore/GzipIsoIndexTemplate`, default `$(f).pindex.tmp`) and then seeks
+from the nearest point. Set `PCSX2_RUST_GZ=0` to go back to
+`GzippedFileReader`.
+
+- **Same index files.** The file format is PCSX2's (`PCSX2.index.gzip.v1|`,
+  packed little-endian `Access` and `Point` records), so an index written by
+  either reader loads in the other one.
+- **Index checks.** Header, exact length, increasing offsets, offsets inside
+  the image and bit counts 0-7 are checked before use. An index that fails a
+  check, or is older than the image, is rebuilt.
+- **Index writes** go to a temporary file renamed into place, so a crash never
+  leaves a half-written index.
+- **Sequential reads** continue the open inflate stream instead of seeking
+  back to an access point.
+- **Dependencies:** pure Rust. zlib comes from `libz-rs-sys` (zlib-rs), linked
+  without exporting C symbols, so it does not clash with PCSX2's zlib.
+
+Verified: unit tests against the system `gzip` (random and sequential reads,
+index round trip, rejected indexes, errors) and the real `ThreadedFileReader`
+over both readers under ASan/UBSan on 4 generated images (48 MiB at -1 and -6,
+an odd size, 5000 bytes), with 2048 and 2352-byte sectors. The data is
+identical, each reader loads the other's index without rebuilding it, and the
+index files are identical except for the window of the first access point,
+which is never used and which `GzippedFileReader` fills from uninitialized
+memory. Speed on the 48 MiB image (`-O2`): random single-sector reads 1.8x
+the C++ reader, sequential reads 1.5x. Not yet tried with real game dumps.
 
 ## CHD disc images
 
@@ -276,8 +310,8 @@ the GS renderer for last (or keep them in C++).
 | 3b | Runtime performance: GameMode, timer slack | done (not measured in games) |
 | 4 | Disc image readers: CSO/ZSO | done (not yet tried with real dumps) |
 | 4b | Disc image readers: CHD | done (not yet tried with real dumps) |
-| 4c | Disc image readers: ISO/BIN (uncompressed) | done (not yet tried with real dumps) |
-| 4d | Disc image readers: gzip | planned |
+| 4c | Disc image readers: ISO/BIN (uncompressed) | done (verified by the user with a game) |
+| 4d | Disc image readers: gzip | done (not yet tried with real dumps) |
 | 5 | `common/` utilities (hashing, compression, file system) | planned |
 | 6 | SPU2 core, peripherals | planned |
 | – | EE/IOP/VU recompilers, GS | evaluate later |

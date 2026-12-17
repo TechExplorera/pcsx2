@@ -916,6 +916,7 @@ set(pcsx2LinuxSources
 	CDVD/RustChdFileReader.cpp
 	CDVD/RustCsoFileReader.cpp
 	CDVD/RustFlatFileReader.cpp
+	CDVD/RustGzFileReader.cpp
 	Input/EvdevInputSource.cpp
 	)
 
@@ -934,6 +935,7 @@ set(pcsx2LinuxHeaders
 	CDVD/RustChdFileReader.h
 	CDVD/RustCsoFileReader.h
 	CDVD/RustFlatFileReader.h
+	CDVD/RustGzFileReader.h
 	Input/EvdevInputSource.h
 	)
 

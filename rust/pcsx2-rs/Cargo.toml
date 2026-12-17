@@ -25,6 +25,9 @@ miniz_oxide = "0.8"
 # Pure-Rust CHD reader (zlib, LZMA, Huffman, FLAC, zstd and the CD codecs).
 # Default features match PCSX2's libchdr build (WANT_RAW_DATA_SECTOR, WANT_SUBCODE).
 chd = "0.4"
+# zlib API (inflatePrime, Z_BLOCK) for random access into gzip images. Pure Rust
+# (zlib-rs); without "export-symbols" it does not clash with the system zlib.
+libz-rs-sys = "0.6"
 
 [dev-dependencies]
 # Independent LZ4 encoder to test the decoder and build ZSO test images.

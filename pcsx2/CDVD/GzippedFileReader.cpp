@@ -127,7 +127,7 @@ static std::string ApplyTemplate(const std::string& name, const std::string& bas
 	return trimmedTemplate;
 }
 
-static std::string iso2indexname(const std::string& isoname, Error* error)
+std::string GzippedFileReader::GetIndexFileName(const std::string& isoname, Error* error)
 {
 	const std::string& appRoot = EmuFolders::DataRoot;
 	return ApplyTemplate("gzip index", appRoot, Host::GetBaseStringSettingValue("EmuCore", "GzipIsoIndexTemplate", "$(f).pindex.tmp"), isoname, false, error);
@@ -141,10 +141,10 @@ GzippedFileReader::~GzippedFileReader() = default;
 bool GzippedFileReader::LoadOrCreateIndex(Error* error)
 {
 	// Try to read index from disk
-	const std::string indexfile(iso2indexname(m_filename, error));
+	const std::string indexfile(GetIndexFileName(m_filename, error));
 	if (indexfile.empty())
 	{
-		// iso2indexname(...) will set errors if it can't apply the template
+		// GetIndexFileName(...) will set errors if it can't apply the template
 		return false;
 	}
 

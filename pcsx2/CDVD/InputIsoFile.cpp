@@ -10,6 +10,7 @@
 #include "CDVD/RustChdFileReader.h"
 #include "CDVD/RustCsoFileReader.h"
 #include "CDVD/RustFlatFileReader.h"
+#include "CDVD/RustGzFileReader.h"
 #endif
 #include "CDVD/IsoFileFormats.h"
 #include "Config.h"
@@ -68,7 +69,15 @@ static std::unique_ptr<ThreadedFileReader> GetFileReader(const std::string& path
 	}
 
 	if (StringUtil::compareNoCase(extension, "gz"))
+	{
+#ifdef PCSX2_RUST_DISC
+		// Same index files as GzippedFileReader. Needs proper testing with real dumps;
+		// PCSX2_RUST_GZ=0 switches back to it.
+		if (RustGzFileReader::IsEnabled())
+			return std::make_unique<RustGzFileReader>();
+#endif
 		return std::make_unique<GzippedFileReader>();
+	}
 
 	if (StringUtil::compareNoCase(extension, "dump"))
 		return std::make_unique<BlockdumpFileReader>();

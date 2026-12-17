@@ -26,11 +26,17 @@ Estados usados:
 | `06f7d75` | Arreglos para clippy 1.100, toolchain fijado | Compilado en CI |
 | `65e5d74` | Include que faltaba en EvdevInputSource | Compilado en CI (run 50022165477 en verde) |
 | `bdc7f00` | Lector CHD en Rust | Verificado contra libchdr; CI en verde (run 50037330621); pendiente con dumps reales |
-| `9d559cc` | Lector ISO/BIN en Rust (`pread`) | Verificado contra el lector C++; CI en verde (run 50043315311); pendiente prueba con RE4 |
+| `9d559cc` | Lector ISO/BIN en Rust (`pread`) | Verificado en dispositivo por el usuario con `.iso`; CI en verde (run 50043315311) |
+| `b8e4887` | Este registro de cambios | Documentación |
+| (siguiente) | Lector gzip (`.gz`) en Rust | Verificado contra el lector C++; pendiente CI y dumps reales |
 
-Verificado en dispositivo por el usuario: el AppImage de `65e5d74` ejecuta
-Resident Evil 4 (ISO) a 60 FPS con Vulkan a 3x. Ese build ya llevaba
-PipeWire, GameMode y timer slack, pero no los lectores CHD/ISO en Rust.
+Verificado en dispositivo por el usuario:
+
+- el AppImage de `65e5d74` ejecuta Resident Evil 4 (ISO) a 60 FPS con Vulkan
+  a 3x. Ese build ya llevaba PipeWire, GameMode y timer slack, pero no los
+  lectores CHD/ISO en Rust;
+- con el lector ISO en Rust (`9d559cc`), el usuario confirmó que sus juegos
+  `.iso` funcionan («ok funcionando»).
 
 ## Variables para volver al código C++
 
@@ -41,6 +47,7 @@ recompilar:
 | -------- | ------ |
 | `PCSX2_RUST_ISO=0` | `.iso`/`.bin`/`.img` con `FlatFileReader` (C++) |
 | `PCSX2_RUST_CHD=0` | `.chd` con `ChdFileReader` (libchdr) |
+| `PCSX2_RUST_GZ=0` | `.gz` con `GzippedFileReader` (C++) |
 
 GameMode se desactiva en Ajustes > Interfaz (`EnableGameMode`). El backend de
 audio y la fuente de entrada evdev se eligen en los ajustes de audio y de
@@ -222,8 +229,52 @@ mandos. Para compilar sin nada de Rust: `-DUSE_RUST=OFF`.
   en caché de páginas, ambos dan 680–770 MB/s. No se midió leyendo de un
   disco real en frío.
 - **Compilado en CI:** run 50043315311 en verde (AppImage, Debug y Flatpak).
-- **Pendiente:** prueba con RE4 en `.iso`. Este es el lector que el usuario
-  usa a diario.
+- **Verificado en dispositivo:** el usuario lo usa a diario con sus `.iso` y
+  confirmó que funciona.
+
+### Lector gzip (`.gz`)
+
+- **Implementado:** `RustGzFileReader` y `disc/gz.rs`.
+  - Índice de puntos de acceso cada 4 MiB (método zran de Mark Adler), con el
+    mismo formato de archivo que `GzippedFileReader`
+    (`PCSX2.index.gzip.v1|`, `Access` y `Point` empaquetados).
+  - Misma ruta del índice: ajuste `EmuCore/GzipIsoIndexTemplate`.
+  - Para eso, la función estática `iso2indexname` de `GzippedFileReader.cpp`
+    pasó a ser pública: `GzippedFileReader::GetIndexFileName`. Es el único
+    cambio en código C++ existente.
+  - El índice se valida antes de usarlo y se reconstruye si falla una
+    comprobación o es más viejo que la imagen. Se escribe en un archivo
+    temporal que luego se renombra.
+  - Las lecturas secuenciales siguen con el stream abierto.
+  - zlib en Rust puro con `libz-rs-sys`, sin exportar símbolos C (no choca
+    con la zlib de PCSX2).
+  - ABI 7.
+- **Fallos y correcciones:**
+  - Error de préstamo (E0502) en `build_index`: la comprobación de progreso
+    se movió antes de rellenar el búfer de entrada.
+  - clippy 1.100 (el de CI) pide `as_chunks` en lugar de `chunks_exact`; el
+    1.97 local no lo detecta. Corregido antes del commit.
+  - Hallazgo en el código C++ existente (no se tocó): `GzippedFileReader`
+    guarda en el índice la ventana del primer punto de acceso sin
+    inicializar (bytes de memoria del heap). Esa ventana nunca se usa al
+    descomprimir, así que no afecta a los datos; el lector Rust escribe
+    ceros.
+- **Probado:** tests unitarios contra el `gzip` del sistema:
+  - lecturas aleatorias y secuenciales;
+  - índice guardado y vuelto a cargar;
+  - índices corruptos rechazados;
+  - errores de apertura y lectura.
+- **Verificado:** con el `ThreadedFileReader` real, los dos lectores bajo
+  ASan/UBSan, en 4 imágenes generadas (48 MiB con `-1` y `-6`, un tamaño
+  impar y una de 5000 bytes), con sectores de 2048 y 2352 bytes:
+  - datos idénticos al original en ambos lectores;
+  - el lector Rust carga el índice creado por el C++ y viceversa, sin
+    reconstruirlo;
+  - los índices de ambos son idénticos salvo la ventana del primer punto
+    (ver arriba).
+- **Velocidad** (imagen de 48 MiB, `-O2`, datos sintéticos): lecturas
+  aleatorias de un sector 1.8x el C++; secuenciales 1.5x.
+- **Pendiente:** CI y prueba con dumps `.gz` reales.
 
 ## Cosas que no se hicieron (bloqueadas o descartadas)
 
@@ -233,13 +284,10 @@ mandos. Para compilar sin nada de Rust: `-DUSE_RUST=OFF`.
   otra vía.
 - No se abren PRs, issues ni comentarios automáticos contra PCSX2 upstream
   (lo prohíbe `AGENTS.md`). Este fork es independiente.
-- Lector gzip (`.gz`): pospuesto porque el usuario usa `.iso`.
 
 ## Pendiente
 
-- Probar con juegos reales:
-  - `.iso` con el build de `9d559cc` o posterior;
-  - dumps `.chd`, `.cso` y `.zso`.
+- Probar con juegos reales: dumps `.chd`, `.cso`, `.zso` y `.gz`.
 - Probar mandos reales con evdev.
 - Medir GameMode y el timer slack dentro de juegos.
-- Siguientes pasos del roadmap: lector gzip, utilidades de `common/`, SPU2.
+- Siguientes pasos del roadmap: utilidades de `common/`, SPU2.

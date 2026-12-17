@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define PCSX2RS_ABI_VERSION 6u
+#define PCSX2RS_ABI_VERSION 7u
 
 uint32_t pcsx2rs_abi_version(void);
 
@@ -185,6 +185,23 @@ uint64_t pcsx2rs_flat_size(const PCSX2RsFlat* flat);
 int32_t pcsx2rs_flat_read_chunk(const PCSX2RsFlat* flat, uint64_t chunk, void* dst, size_t dst_len, char* err, size_t err_len);
 // Loads the whole file into memory.
 bool pcsx2rs_flat_precache(PCSX2RsFlat* flat, PCSX2RsProgressCallback progress, void* userdata, char* err, size_t err_len);
+
+// Gzip images with an access index (same .pindex file format as GzippedFileReader). Not thread-safe.
+typedef struct PCSX2RsGz PCSX2RsGz;
+#define PCSX2RS_GZ_INDEX_LOADED 0
+#define PCSX2RS_GZ_INDEX_BUILT 1
+#define PCSX2RS_GZ_INDEX_BUILT_NOT_SAVED 2
+
+// Loads the index from index_path (may be NULL) or builds it, reporting compressed bytes
+// through progress (return false to cancel) and saving it. *source tells which happened.
+PCSX2RsGz* pcsx2rs_gz_open(const char* path, const char* index_path, PCSX2RsProgressCallback progress,
+	void* userdata, int32_t* source, char* err, size_t err_len);
+void pcsx2rs_gz_close(PCSX2RsGz* gz);
+uint64_t pcsx2rs_gz_size(const PCSX2RsGz* gz);
+// Distance between access points; reads of this size at multiples of it are cheapest.
+uint32_t pcsx2rs_gz_span(const PCSX2RsGz* gz);
+// Reads up to len bytes at offset. Returns the number read (short only at the end), or -1.
+int32_t pcsx2rs_gz_read(PCSX2RsGz* gz, uint64_t offset, void* dst, size_t len, char* err, size_t err_len);
 
 #ifdef __cplusplus
 }
