@@ -28,7 +28,7 @@ Estados usados:
 | `bdc7f00` | Lector CHD en Rust | Verificado contra libchdr; CI en verde (run 50037330621); pendiente con dumps reales |
 | `9d559cc` | Lector ISO/BIN en Rust (`pread`) | Verificado en dispositivo por el usuario con `.iso`; CI en verde (run 50043315311) |
 | `b8e4887` | Este registro de cambios | Documentación |
-| (siguiente) | Lector gzip (`.gz`) en Rust | Verificado contra el lector C++; pendiente CI y dumps reales |
+| `51f958c` | Lector gzip (`.gz`) en Rust | Verificado contra el lector C++; CI en verde (run 50056418510); pendiente con dumps reales |
 
 Verificado en dispositivo por el usuario:
 
@@ -232,7 +232,7 @@ mandos. Para compilar sin nada de Rust: `-DUSE_RUST=OFF`.
 - **Verificado en dispositivo:** el usuario lo usa a diario con sus `.iso` y
   confirmó que funciona.
 
-### Lector gzip (`.gz`)
+### `51f958c` — Lector gzip (`.gz`)
 
 - **Implementado:** `RustGzFileReader` y `disc/gz.rs`.
   - Índice de puntos de acceso cada 4 MiB (método zran de Mark Adler), con el
@@ -274,7 +274,8 @@ mandos. Para compilar sin nada de Rust: `-DUSE_RUST=OFF`.
     (ver arriba).
 - **Velocidad** (imagen de 48 MiB, `-O2`, datos sintéticos): lecturas
   aleatorias de un sector 1.8x el C++; secuenciales 1.5x.
-- **Pendiente:** CI y prueba con dumps `.gz` reales.
+- **Compilado en CI:** run 50056418510 en verde (AppImage, Debug y Flatpak).
+- **Pendiente:** prueba con dumps `.gz` reales.
 
 ## Cosas que no se hicieron (bloqueadas o descartadas)
 
