@@ -18,6 +18,7 @@ rust/
     │   ├── ffi_util.rs     helpers for C strings and error buffers
     │   ├── disc/
     │   │   ├── chd.rs      CHD reader (chd crate), parent lookup, TOC sizing
+    │   │   ├── flat.rs     uncompressed images (ISO/BIN/IMG) with pread
     │   │   ├── cso.rs      CSO v1/v2 and ZSO reader (index validation, bounded reads)
     │   │   ├── lz4.rs      LZ4 block decoder with partial-decode semantics
     │   │   └── mod.rs      C interface
@@ -41,8 +42,8 @@ rust/
 
 The C++ adapters are `pcsx2/Host/PipeWireAudioStream.cpp` (an `AudioStream`),
 `pcsx2/Input/EvdevInputSource.cpp` (an `InputSource`) and
-`pcsx2/CDVD/RustCsoFileReader.cpp` and `pcsx2/CDVD/RustChdFileReader.cpp`
-(`ThreadedFileReader`s).
+`pcsx2/CDVD/RustFlatFileReader.cpp`, `pcsx2/CDVD/RustCsoFileReader.cpp` and
+`pcsx2/CDVD/RustChdFileReader.cpp` (`ThreadedFileReader`s).
 
 ## Building
 
@@ -136,6 +137,22 @@ Tests cover the pure layers and event decoding through pipes (the kernel
 delivers `input_event` records the same way). This environment has no
 `/dev/input` or uinput, so the source is not yet verified with real
 controllers.
+
+## ISO and other uncompressed images
+
+Every extension without a dedicated reader (`.iso`, `.bin`, `.img`, ...) opens
+with `RustFlatFileReader`. It reads the same 128 KiB chunks as
+`FlatFileReader`, but with `pread(2)` instead of `fseek()` + `fread()`: no
+stdio buffer in between and no shared file position. Precaching loads the
+file into memory as before. Set `PCSX2_RUST_ISO=0` to go back to
+`FlatFileReader`.
+
+Verified: unit tests (whole and short last chunks, empty file, cancel, a file
+that shrinks while open) and the real `ThreadedFileReader` read loop over
+both readers under ASan/UBSan, identical to the source bytes. Speed is the
+same as the C++ reader within noise (1 GiB from the page cache, sequential
+plus 20000 random sector reads: 680-770 MB/s for both); cold reads from a
+real disk were not measured. Not yet tried with real game dumps.
 
 ## CHD disc images
 
@@ -256,7 +273,8 @@ the GS renderer for last (or keep them in C++).
 | 3b | Runtime performance: GameMode, timer slack | done (not measured in games) |
 | 4 | Disc image readers: CSO/ZSO | done (not yet tried with real dumps) |
 | 4b | Disc image readers: CHD | done (not yet tried with real dumps) |
-| 4c | Disc image readers: gzip | planned |
+| 4c | Disc image readers: ISO/BIN (uncompressed) | done (not yet tried with real dumps) |
+| 4d | Disc image readers: gzip | planned |
 | 5 | `common/` utilities (hashing, compression, file system) | planned |
 | 6 | SPU2 core, peripherals | planned |
 | – | EE/IOP/VU recompilers, GS | evaluate later |

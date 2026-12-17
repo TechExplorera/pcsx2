@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-#define PCSX2RS_ABI_VERSION 5u
+#define PCSX2RS_ABI_VERSION 6u
 
 uint32_t pcsx2rs_abi_version(void);
 
@@ -172,6 +172,19 @@ uint64_t pcsx2rs_chd_file_size(const PCSX2RsChd* chd);
 int32_t pcsx2rs_chd_read_hunk(PCSX2RsChd* chd, uint32_t hunk, void* dst, size_t dst_len, char* err, size_t err_len);
 // Loads the file and its parents into memory.
 bool pcsx2rs_chd_precache(PCSX2RsChd* chd, PCSX2RsProgressCallback progress, void* userdata, char* err, size_t err_len);
+
+// Uncompressed images (ISO/BIN/IMG). Reads use pread(2). A handle is not thread-safe.
+typedef struct PCSX2RsFlat PCSX2RsFlat;
+#define PCSX2RS_FLAT_CHUNK_SIZE 131072u
+
+// Returns NULL with a message in err on failure (including an empty file).
+PCSX2RsFlat* pcsx2rs_flat_open(const char* path, char* err, size_t err_len);
+void pcsx2rs_flat_close(PCSX2RsFlat* flat);
+uint64_t pcsx2rs_flat_size(const PCSX2RsFlat* flat);
+// Reads one chunk (PCSX2RS_FLAT_CHUNK_SIZE bytes, the last one shorter). Returns its length, or -1.
+int32_t pcsx2rs_flat_read_chunk(const PCSX2RsFlat* flat, uint64_t chunk, void* dst, size_t dst_len, char* err, size_t err_len);
+// Loads the whole file into memory.
+bool pcsx2rs_flat_precache(PCSX2RsFlat* flat, PCSX2RsProgressCallback progress, void* userdata, char* err, size_t err_len);
 
 #ifdef __cplusplus
 }

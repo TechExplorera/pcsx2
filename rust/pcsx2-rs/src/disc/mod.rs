@@ -5,6 +5,7 @@
 
 pub mod chd;
 pub mod cso;
+pub mod flat;
 pub mod lz4;
 
 use std::ffi::{c_char, c_void, CStr, OsStr};
@@ -14,6 +15,7 @@ use std::path::Path;
 use self::chd::ChdReader;
 use crate::ffi_util::write_c_string;
 use cso::CsoReader;
+use flat::FlatReader;
 
 /// Opaque handle for C.
 pub struct PCSX2RsCso(CsoReader);
@@ -279,12 +281,120 @@ pub unsafe extern "C" fn pcsx2rs_chd_precache(
     }
 }
 
+/// Opaque handle for uncompressed images.
+pub struct PCSX2RsFlat(FlatReader);
+
+/// Opens an uncompressed image. Returns null with a message in `err` on failure.
+///
+/// # Safety
+/// `path` must be a NUL-terminated string; `err` null or valid for `err_len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_flat_open(
+    path: *const c_char,
+    err: *mut c_char,
+    err_len: usize,
+) -> *mut PCSX2RsFlat {
+    if path.is_null() {
+        write_c_string(err, err_len, "No path given.");
+        return std::ptr::null_mut();
+    }
+    let path = Path::new(OsStr::from_bytes(CStr::from_ptr(path).to_bytes()));
+    match FlatReader::open(path) {
+        Ok(r) => Box::into_raw(Box::new(PCSX2RsFlat(r))),
+        Err(e) => {
+            write_c_string(err, err_len, &e.to_string());
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// # Safety
+/// `flat` must be null or a handle from `pcsx2rs_flat_open`, not used afterwards.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_flat_close(flat: *mut PCSX2RsFlat) {
+    if !flat.is_null() {
+        drop(Box::from_raw(flat));
+    }
+}
+
+/// File size in bytes.
+///
+/// # Safety
+/// `flat` must be a valid handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_flat_size(flat: *const PCSX2RsFlat) -> u64 {
+    flat.as_ref().map_or(0, |f| f.0.size())
+}
+
+/// Reads chunk `chunk` (PCSX2RS_FLAT_CHUNK_SIZE bytes, the last one shorter)
+/// into `dst`. Returns its length, or -1 with a message in `err`.
+///
+/// # Safety
+/// `flat` must be a valid handle, `dst` valid for `dst_len` bytes, `err` null
+/// or valid for `err_len` bytes. Not thread-safe per handle.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_flat_read_chunk(
+    flat: *const PCSX2RsFlat,
+    chunk: u64,
+    dst: *mut c_void,
+    dst_len: usize,
+    err: *mut c_char,
+    err_len: usize,
+) -> i32 {
+    let Some(f) = flat.as_ref() else { return -1 };
+    if dst.is_null() {
+        write_c_string(err, err_len, "No destination buffer.");
+        return -1;
+    }
+    let dst = std::slice::from_raw_parts_mut(dst.cast::<u8>(), dst_len);
+    match f.0.read_chunk(chunk, dst) {
+        Ok(n) => n as i32,
+        Err(e) => {
+            write_c_string(err, err_len, &e.to_string());
+            -1
+        }
+    }
+}
+
+/// Loads the whole file into memory.
+///
+/// # Safety
+/// `flat` must be a valid handle; `err` null or valid for `err_len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn pcsx2rs_flat_precache(
+    flat: *mut PCSX2RsFlat,
+    progress: Option<ProgressCallback>,
+    userdata: *mut c_void,
+    err: *mut c_char,
+    err_len: usize,
+) -> bool {
+    let Some(f) = flat.as_mut() else { return false };
+    let result =
+        f.0.precache(|done, total| progress.is_none_or(|cb| cb(userdata, done, total)));
+    match result {
+        Ok(()) => true,
+        Err(e) => {
+            write_c_string(err, err_len, &e.to_string());
+            false
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::cso::writer::{build, Choice};
     use super::cso::Format;
     use super::*;
     use std::ffi::CString;
+
+    #[test]
+    fn flat_chunk_size_matches_header() {
+        let h = include_str!("../../include/pcsx2_rs.h");
+        assert!(h.contains(&format!(
+            "#define PCSX2RS_FLAT_CHUNK_SIZE {}u",
+            flat::CHUNK_SIZE
+        )));
+    }
 
     #[test]
     fn ffi_roundtrip() {

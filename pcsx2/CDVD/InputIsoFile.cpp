@@ -9,6 +9,7 @@
 #ifdef PCSX2_RUST_DISC
 #include "CDVD/RustChdFileReader.h"
 #include "CDVD/RustCsoFileReader.h"
+#include "CDVD/RustFlatFileReader.h"
 #endif
 #include "CDVD/IsoFileFormats.h"
 #include "Config.h"
@@ -72,6 +73,12 @@ static std::unique_ptr<ThreadedFileReader> GetFileReader(const std::string& path
 	if (StringUtil::compareNoCase(extension, "dump"))
 		return std::make_unique<BlockdumpFileReader>();
 
+#ifdef PCSX2_RUST_DISC
+	// pread() per chunk instead of fseek() + fread(). Needs proper testing with real dumps;
+	// PCSX2_RUST_ISO=0 switches back to FlatFileReader.
+	if (RustFlatFileReader::IsEnabled())
+		return std::make_unique<RustFlatFileReader>();
+#endif
 	return std::make_unique<FlatFileReader>();
 }
 
