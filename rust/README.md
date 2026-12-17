@@ -5,6 +5,9 @@ The emulator stays a C++ program. Rust modules are built as one static library
 (`pcsx2-rs`) and called through a small C interface. Modules are ported one at a
 time, and the emulator must build and run after each step.
 
+Change log, failures found along the way and their fixes (in Spanish):
+[CHANGELOG.md](CHANGELOG.md).
+
 ## Layout
 
 ```text
